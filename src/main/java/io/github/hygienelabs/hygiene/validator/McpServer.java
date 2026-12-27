@@ -65,15 +65,23 @@ final class McpServer {
                 || starts(words, "yarn", "dlx") || starts(words, "npm", "exec")) {
             spec = target(words, 1, NPM_OPTIONS, Set.of("-p", "--package"));
             pinned = NPM_VERSION;
-        } else if (starts(words, "uvx") || starts(words, "pipx", "run")) {
+        } else if (starts(words, "uvx")) {
             spec = target(words, 1, PYTHON_OPTIONS, Set.of("--from", "--spec"));
             pinned = PYTHON_VERSION;
-        } else if (starts(words, "uv", "tool", "run") || starts(words, "uv", "run")) {
-            spec = target(words, 1, PYTHON_OPTIONS, Set.of("--from", "--spec"));
+        } else if (starts(words, "pipx", "run")) {
+            spec = target(words, 2, PYTHON_OPTIONS, Set.of("--spec"));
             pinned = PYTHON_VERSION;
-        } else if (starts(words, "docker", "run") || starts(words, "docker", "container", "run")
-                || starts(words, "podman", "run") || starts(words, "podman", "container", "run")) {
-            spec = target(words, 1, CONTAINER_OPTIONS, Set.of());
+        } else if (starts(words, "uv", "tool", "run")) {
+            spec = target(words, 3, PYTHON_OPTIONS, Set.of("--from"));
+            pinned = PYTHON_VERSION;
+        } else if (starts(words, "uv", "run")) {
+            spec = target(words, 2, PYTHON_OPTIONS, Set.of("--from"));
+            pinned = PYTHON_VERSION;
+        } else if (starts(words, "docker", "run") || starts(words, "podman", "run")) {
+            spec = target(words, 2, CONTAINER_OPTIONS, Set.of());
+            pinned = IMAGE_VERSION;
+        } else if (starts(words, "docker", "container", "run") || starts(words, "podman", "container", "run")) {
+            spec = target(words, 3, CONTAINER_OPTIONS, Set.of());
             pinned = IMAGE_VERSION;
         } else {
             return null;
@@ -133,16 +141,17 @@ final class McpServer {
     // a host on its own, so a password in the address is never printed
     static String printable(String spec) {
         Matcher address = ADDRESS.matcher(spec);
-        if (!address.matches()) {
-            return spec;
-        }
+        if (!address.matches()) return spec;
+        String rest = spec.substring(address.group(1).length());
         String host = address.group(2);
-        return MAYBE_PASSWORD.matcher(spec).find() ? address.group(1) + host : spec;
+        String shown = address.group(1) + host;
+        if (rest.length() > host.length()) shown += "/...";
+        return MAYBE_PASSWORD.matcher(rest).find() ? shown : spec;
     }
 
     private static String program(String command) {
         String name = command.substring(Math.max(command.lastIndexOf('/'), command.lastIndexOf('\\')) + 1);
-        return name.toLowerCase(Locale.ROOT).replaceFirst("\\.(exe|cmd|bat|ps1)$", "");
+        return name.toLowerCase(Locale.ROOT).replaceFirst("\\.(cmd|exe|bat)$", "");
     }
 
     private static boolean starts(List<String> words, String... expected) {
@@ -154,13 +163,17 @@ final class McpServer {
     private static String target(List<String> words, int from, Set<String> withValue, Set<String> naming) {
         for (int i = from; i < words.size(); i++) {
             String word = words.get(i);
+            if (word.contains("=")) {
+                String option = word.substring(0, word.indexOf('='));
+                if (naming.contains(option)) return word.substring(word.indexOf('=') + 1);
+                if (withValue.contains(option)) continue;
+            }
             if (naming.contains(word)) {
                 return i + 1 < words.size() ? words.get(i + 1) : null;
             }
             if (withValue.contains(word)) {
                 i++;
-            } else if (!word.equals("dlx") && !word.equals("exec") && !word.equals("tool")
-                    && !word.equals("run") && !word.equals("container") && !word.startsWith("-")) {
+            } else if (!word.equals("dlx") && !word.equals("exec") && !word.startsWith("-")) {
                 return word;
             }
         }
@@ -168,6 +181,6 @@ final class McpServer {
     }
 
     private static boolean isLocal(String spec) {
-        return spec.startsWith(".") || spec.startsWith("/") || spec.startsWith("~");
+        return spec.startsWith(".") || spec.startsWith("/") || spec.startsWith("~") || spec.startsWith("file:");
     }
 }
