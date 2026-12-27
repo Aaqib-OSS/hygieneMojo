@@ -182,6 +182,39 @@ class LicenseComplianceValidatorTest {
     }
 
     @Test
+    void licenseWithOnlyAUrlIsHandled() throws IOException {
+        pom("a", "<licenses><license><url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>");
+        cfg.setAllowedLicenses(List.of("Apache-2.0"));
+
+        assertThat(run(lib("a"))).isEmpty();
+    }
+
+    @Test
+    void emptyOrMissingEntriesInTheListsAreSkipped() throws IOException {
+        pom("a", licenses("MIT"));
+        cfg.setAllowedLicenses(java.util.Arrays.asList("", null, "MIT"));
+
+        assertThat(run(lib("a"))).isEmpty();
+    }
+
+    @Test
+    void wholeChoiceInTheAllowedListMeansOnlyThatChoice() throws IOException {
+        pom("a", licenses("GPL-2.0-only"));
+        cfg.setAllowedLicenses(List.of("CDDL-1.0 OR GPL-2.0-only"));
+
+        assertThat(run(lib("a"))).singleElement()
+                .satisfies(f -> assertThat(f.ruleId()).isEqualTo("HM-LIC-003"));
+    }
+
+    @Test
+    void wholeChoiceInTheDeniedListDoesNotDenyItsParts() throws IOException {
+        pom("a", licenses("MIT"));
+        cfg.setDeniedLicenses(List.of("GPL-3.0-only OR MIT"));
+
+        assertThat(run(lib("a"))).isEmpty();
+    }
+
+    @Test
     void andExpressionIsNotSplitIntoChoices() throws IOException {
         pom("a", licenses("Apache-2.0 AND MIT"));
         cfg.setAllowedLicenses(List.of("Apache-2.0"));
