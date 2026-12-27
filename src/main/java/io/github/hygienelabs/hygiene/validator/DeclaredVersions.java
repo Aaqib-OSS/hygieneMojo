@@ -11,7 +11,9 @@ import org.apache.maven.model.Plugin;
 import org.apache.maven.project.MavenProject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 // the versions a pom uses outside <dependencies>: parent, plugins, build extensions and dependency management
 final class DeclaredVersions {
@@ -19,7 +21,6 @@ final class DeclaredVersions {
     // an entry in dependency management has no effect until something uses it
     record Declared(String kind, String groupId, String artifactId, String version,
                     boolean used, FindingLocation location) {
-
         String coordinates() {
             return groupId + ":" + artifactId + ":" + version;
         }
@@ -42,9 +43,16 @@ final class DeclaredVersions {
 
         Build build = project.getModel().getBuild();
         if (build != null) {
+            // a plugin dependency can be declared in plugin management and merged into the build plugin,
+            // so the same coordinates must not be reported twice
+            Set<String> pluginDependencies = new HashSet<>();
             for (Plugin plugin : build.getPlugins()) {
-                result.add(new Declared("plugin", plugin.getGroupId(), plugin.getArtifactId(),
-                        plugin.getVersion(), true, PomLocations.of(context, plugin, "version")));
+                addPlugin(result, pluginDependencies, context, project, plugin);
+            }
+            if (build.getPluginManagement() != null) {
+                for (Plugin plugin : build.getPluginManagement().getPlugins()) {
+                    addPlugin(result, pluginDependencies, context, project, plugin);
+                }
             }
             for (Extension extension : build.getExtensions()) {
                 result.add(new Declared("build extension", extension.getGroupId(), extension.getArtifactId(),
@@ -67,6 +75,26 @@ final class DeclaredVersions {
 
         result.removeIf(d -> d.version() == null || isSibling(context, d.groupId(), d.artifactId(), d.version()));
         return result;
+    }
+
+    private static void addPlugin(List<Declared> result, Set<String> pluginDependencies,
+                                  ValidationContext context, MavenProject project, Plugin plugin) {
+        Declared pluginDeclared = new Declared("plugin", plugin.getGroupId(), plugin.getArtifactId(),
+                plugin.getVersion(), true, PomLocations.of(context, plugin, "version"));
+        if (pluginDependencies.add("plugin:" + pluginDeclared.coordinates())) {
+            result.add(pluginDeclared);
+        }
+        // the dependencies inside a plugin run during the build too
+        for (Dependency dep : plugin.getDependencies()) {
+            Declared declared = new Declared("plugin dependency",
+                    PomModels.interpolate(project, dep.getGroupId()),
+                    PomModels.interpolate(project, dep.getArtifactId()),
+                    PomModels.interpolate(project, dep.getVersion()), true,
+                    PomLocations.of(context, dep, "version"));
+            if (pluginDependencies.add(declared.coordinates())) {
+                result.add(declared);
+            }
+        }
     }
 
     // those are checked with the version that is really used
