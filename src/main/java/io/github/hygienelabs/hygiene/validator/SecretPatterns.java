@@ -209,7 +209,9 @@ final class SecretPatterns {
             Matcher matcher = option.matcher(line);
             while (matcher.find()) {
                 String value = matcher.group(2);
-                if (!isPlaceholder(value) && !madeAtRunTime(templates, password, value)) return COMMAND_LINE;
+                // --password PASSWORD in a help text, curl -u user:password, docker run -u app:appgroup after curl
+                if (!isPlaceholder(value) && !WORDS.matcher(value).matches()
+                        && !madeAtRunTime(templates, password, value)) return COMMAND_LINE;
             }
         }
         return null;
