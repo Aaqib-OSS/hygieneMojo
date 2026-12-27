@@ -119,7 +119,7 @@ class SnapshotDependencyValidatorTest {
         project.getModel().setBuild(build);
         assertThat(validator.validate(context(project))).singleElement()
                 .satisfies(f -> {
-                    assertThat(f.severity()).isEqualTo(Severity.WARNING);
+                    assertThat(f.severity()).isEqualTo(Severity.ERROR);
                     assertThat(f.message()).contains(
                             "plugin dependency com.example:lib:1.0-SNAPSHOT uses a SNAPSHOT version");
                 });
