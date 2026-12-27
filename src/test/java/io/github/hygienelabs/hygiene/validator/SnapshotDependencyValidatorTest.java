@@ -121,7 +121,7 @@ class SnapshotDependencyValidatorTest {
                 .satisfies(f -> {
                     assertThat(f.severity()).isEqualTo(Severity.ERROR);
                     assertThat(f.message()).contains(
-                            "plugin dependency com.example:lib:1.0-SNAPSHOT uses a SNAPSHOT version");
+                            "SNAPSHOT plugin dependency detected: com.example:lib:1.0-SNAPSHOT");
                 });
     }
 
@@ -135,7 +135,7 @@ class SnapshotDependencyValidatorTest {
         project.getModel().setBuild(build);
         assertThat(validator.validate(context(project)))
                 .extracting(Finding::message)
-                .contains("plugin dependency com.example:lib:1.0-SNAPSHOT uses a SNAPSHOT version");
+                .contains("SNAPSHOT plugin dependency detected: com.example:lib:1.0-SNAPSHOT");
     }
 
     @Test
