@@ -24,12 +24,17 @@ public final class HardcodedSecretValidator implements HygieneValidator {
     // uses: action@<commit> and FROM image@sha256:<digest>, pinning is good practice
     private static final Pattern PIN = Pattern.compile("@(sha256:)?[0-9a-f]{40,64}\\b");
     private static final Pattern CHECKSUM_KEY = Pattern.compile("(?i)^[^=:]*(sha-?(1|256|384|512)|checksum)[^=:]*[=:]");
+    // strip host/path of urls before assignedValue so standalone urls and : in https: stay intact;
+    // keep https:, leave user:token@host alone, and stop at query/fragment/delimiters
+    private static final Pattern URL_PREFIX =
+            Pattern.compile("(?<=https?:)//(?![^/\\s\"'<>?#]*@)[^\\s\"'<>?#;,]+");
 
     private static final Set<String> DEFAULT_SCANNED_EXTENSIONS = Set.of(
             ".java", ".kt", ".kts", ".xml", ".yml", ".yaml", ".properties",
             ".json", ".env", ".config", ".conf", ".ini", ".gradle", ".sh",
             ".tf", ".tfvars", ".toml", ".py", ".js", ".ts", ".go",
-            ".tsx", ".jsx", ".mjs", ".cjs", ".vue", ".groovy", ".ps1", ".scala"
+            ".tsx", ".jsx", ".mjs", ".cjs", ".vue", ".groovy", ".ps1", ".scala",
+            ".sql", ".bat", ".cmd", ".mk"
     );
 
     // ''' starts a text block there too, but not in Java or Kotlin
@@ -62,13 +67,10 @@ public final class HardcodedSecretValidator implements HygieneValidator {
 
         String name = ValidatorFileUtils.fileName(path);
         if (name.startsWith(".env.")) return !ValidatorFileUtils.hasExtension(name, ENV_TEMPLATES);
-        return name.equals(".npmrc") || isDockerfile(name) || name.equals("Jenkinsfile")
+        return name.equals(".npmrc") || SecretPatterns.isDockerfile(name) || name.equals("Jenkinsfile")
                 || ValidatorFileUtils.hasExtension(name,
-                HygieneConfiguration.merge(DEFAULT_SCANNED_EXTENSIONS, cfg.getAdditionalScannedExtensions()));
-    }
-
-    private static boolean isDockerfile(String name) {
-        return name.equals("Dockerfile") || name.startsWith("Dockerfile.") || name.endsWith(".Dockerfile");
+                HygieneConfiguration.merge(DEFAULT_SCANNED_EXTENSIONS, cfg.getAdditionalScannedExtensions()))
+                || SecretPatterns.isMakefile(name);
     }
 
     private void scanFile(ValidationContext context, String path, List<Finding> findings) {
@@ -99,7 +101,7 @@ public final class HardcodedSecretValidator implements HygieneValidator {
                         FindingLocation.at(path, i + 1)
                 ));
             } else if (entropy && canHoldRandomSecret(name, line.trim())) {
-                checkEntropy(file, path, i + 1, line.trim(), cfg.getEntropyThreshold(), findings);
+                checkEntropy(file, path, name, i + 1, line.trim(), textBlockLine, cfg.getEntropyThreshold(), findings);
             }
         }
     }
@@ -168,11 +170,11 @@ public final class HardcodedSecretValidator implements HygieneValidator {
         return line.length();
     }
 
-    // lockfiles are full of hashes, and scripts for the browser of embedded data
+    // lockfiles are full of hashes, scripts for the browser of embedded data, and SQL seed files of ids and hashes
     private static boolean hasReadableValues(String name) {
         return !name.endsWith("-lock.json") && !name.equals("npm-shrinkwrap.json")
                 && !ValidatorFileUtils.hasExtension(name, ValidatorFileUtils.SCRIPT_EXTENSIONS)
-                && !name.endsWith(".vue");
+                && !name.endsWith(".vue") && !ValidatorFileUtils.hasExtension(name, Set.of(".sql"));
     }
 
     private static boolean canHoldRandomSecret(String fileName, String line) {
@@ -183,8 +185,10 @@ public final class HardcodedSecretValidator implements HygieneValidator {
                 && !CHECKSUM_KEY.matcher(line).find();
     }
 
-    private void checkEntropy(File file, String relative, int lineNo, String line,
-                              double threshold, List<Finding> findings) {
+    private void checkEntropy(File file, String relative, String fileName, int lineNo, String line,
+                              boolean textBlockLine, double threshold, List<Finding> findings) {
+        if (SecretPatterns.isCode(fileName) && !textBlockLine) line = stripTrailingComment(fileName, line);
+        line = URL_PREFIX.matcher(line).replaceAll(" ");
         String value = assignedValue(line);
         if (value == null) return;
 
@@ -202,6 +206,22 @@ public final class HardcodedSecretValidator implements HygieneValidator {
                 ENTROPY_RULE_ID,
                 FindingLocation.at(relative, lineNo)
         ));
+    }
+
+    private static String stripTrailingComment(String fileName, String value) {
+        boolean hashComments = ValidatorFileUtils.hasExtension(fileName, HASH_COMMENT_EXTENSIONS);
+        int i = 0;
+        while (i < value.length()) {
+            char c = value.charAt(i);
+            if (c == '"' || c == '\'') {
+                i = endOfString(value, i);
+            } else if (hashComments ? c == '#' : value.startsWith("//", i)) {
+                return value.substring(0, i);
+            } else {
+                i++;
+            }
+        }
+        return value;
     }
 
     // only the right-hand side of key=value / key: value, so the key name doesn't skew entropy

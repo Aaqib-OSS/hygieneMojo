@@ -90,7 +90,7 @@ All checks run before the build result is decided, so one run shows every proble
 | Hidden characters | `HM-SRC-004` | prompt injection and Trojan Source | on |
 | Secrets and sensitive files | `HM-SEC-001` to `003` | passwords, API keys, tokens, private keys, `.env` files | on |
 | Dependencies and plugins | `HM-DEP-001` to `005` | SNAPSHOTs, version ranges, duplicates, wrong test scope, unpinned plugins | on |
-| Repository and build | `HM-GOV-001` to `003`, `HM-BLD-*`, `HM-SRC-001` | missing README, LICENSE or `.gitignore` patterns, large files, Java version mismatch, merge conflicts | on |
+| Repository and build | `HM-GOV-001` to `003`, `HM-GOV-006`, `HM-BLD-*`, `HM-SRC-001` | missing README, LICENSE or `.gitignore` patterns, a README that shows an old version, large files, Java version mismatch, merge conflicts | on |
 | Secrets in the history | `HM-SEC-004` | secrets that a later commit removed | `scanCommitHistory` |
 | Vulnerabilities | `HM-VLN-*` | known vulnerabilities and malicious packages | `checkVulnerabilities` |
 | Licenses | `HM-LIC-*` | denied, unknown or missing licenses | `validateLicenses` |
@@ -143,6 +143,16 @@ From 0.9.0 on, the checks also run without a change in the pom, and the findings
 
 [docs/ci.md](docs/ci.md#github-action) has the whole workflow and all inputs.
 
+## Badge
+
+![checked with HygieneMojo](docs/images/badge.svg)
+
+If your project uses HygieneMojo, you can show it in your README:
+
+```markdown
+[![checked with HygieneMojo](https://hygienelabs.github.io/hygieneMojo/images/badge.svg)](https://hygienelabs.github.io/hygieneMojo/)
+```
+
 ## Documentation
 
 The [website](https://hygienelabs.github.io/hygieneMojo/) has all pages, with a search and a menu for the rules. The same pages are here in the repository:
@@ -173,6 +183,12 @@ Contributions of all sizes are welcome: bug reports, false-positive reports, new
 > **Please don't claim issues in bulk.** A fourth `take` doesn't reserve the issue. Asking for many issues in a row, or posting comments with a script, leads to a warning, and to a block if it goes on. See [Keep it fair](CONTRIBUTING.md#keep-it-fair).
 
 Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+### Contributors
+
+Thank you to everyone whose work is in HygieneMojo. The [contributors page](https://hygienelabs.github.io/hygieneMojo/contributors/) shows who they are, and after your first merged pull request you are on it too. You also get a [badge](https://hygienelabs.github.io/hygieneMojo/contributors/#your-badge) for your GitHub profile.
+
+[![The pictures of the maintainer and the contributors](https://hygienelabs.github.io/hygieneMojo/images/contributors.svg)](https://hygienelabs.github.io/hygieneMojo/contributors/)
 
 ## AI policy
 

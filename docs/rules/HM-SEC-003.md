@@ -2,7 +2,7 @@
 
 **Severity:** ERROR · **Default:** on · **Validator:** `SensitiveFileValidator`
 
-A file that usually holds credentials is committed, or it is in the project and `.gitignore` doesn't cover it: `.env`, SSH keys, keystores, `*.pem`, `credentials.json`, `terraform.tfstate` and similar ones.
+A file that usually holds credentials is committed, or it is in the project and `.gitignore` doesn't cover it: `.env` and `.env.*`, SSH keys, keystores, `*.pem`, `*.p8`, `*.ppk`, `*.kdbx`, `credentials.json`, `*.tfstate` and similar ones.
 
 ## Why it matters
 
@@ -38,7 +38,11 @@ Add the file to `.gitignore`. If it is committed already, `.gitignore` has no ef
 
 ## Good to know
 
+These files are meant to be committed and aren't reported: `.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.defaults`, `.env.schema` and the encrypted `.env.vault`.
+
 Files below `src/test` are fine, because tests need certificates and keys. `additionalSensitiveFilenames` and `additionalSensitiveExtensions` add your own.
+
+A `.pem`, `.cer` or `.der` file in text form that holds only public certificates isn't reported either: a certificate is public, only the private key is a secret. The file is still reported when it is binary, or when it holds a private key or anything besides base64 between the certificate markers, and a name you list in `additionalSensitiveFilenames` is always reported.
 
 ## Accept a finding or turn the rule off
 

@@ -137,6 +137,9 @@ Reports are written before the policy is enforced, so a failed build still leave
 ```text
 io.github.hygienelabs.hygiene
 ├── HygieneMojo                     the `check` goal, orchestration and build policy
+├── json
+│   ├── Json                        string escaping shared by everything that writes JSON
+│   └── JsonReader                  minimal parser for OSV responses and SBOM files
 ├── model
 │   ├── Finding                     severity, validator, message, ruleId, location
 │   ├── FindingLocation             file path (module-relative) + optional line range
@@ -150,9 +153,7 @@ io.github.hygienelabs.hygiene
 │   ├── HygieneReport               findings + summary counts
 │   ├── HygieneReportWriter         target/hygiene-report.json
 │   ├── SarifReportWriter           target/hygiene-report.sarif
-│   ├── ReactorFindings             findings of all modules, for the SARIF file of the root
-│   ├── Json                        string escaping shared by everything that writes JSON
-│   └── JsonReader                  minimal parser for OSV responses and SBOM files
+│   └── ReactorFindings             findings of all modules, for the SARIF file of the root
 ├── spi
 │   ├── HygieneRule                 the contract for custom rules
 │   ├── AbstractHygieneRule         base class, runs per module by default
@@ -160,7 +161,7 @@ io.github.hygienelabs.hygiene
 └── validator
     ├── HygieneValidator            the validator contract
     ├── ValidationScope             ROOT_ONLY or PER_MODULE
-    ├── *Validator                  one class per policy concern (21)
+    ├── *Validator                  one class per policy concern (22)
     ├── ValidatorFileUtils          directory skipping, file reading, relative paths
     ├── RepositoryFiles             the files that are, or would be, committed
     ├── PomModels                   access to the raw (pre-inheritance) pom
@@ -256,6 +257,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-GOV-003` | GitignoreValidator | root | `.gitignore` | WARNING / INFO |
 | `HM-GOV-004` | SbomExistenceValidator (missing, opt-in) | root | `target/` | WARNING |
 | `HM-GOV-005` | SbomExistenceValidator (empty, opt-in) | root | `target/` | WARNING |
+| `HM-GOV-006` | ReadmeVersionValidator | root | `README.md` + `git tag` | WARNING |
 | `HM-DEP-001` | SnapshotDependencyValidator | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-002` | DependencyVersionPinningValidator (ranges, `LATEST`, `RELEASE`) | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-003` | DependencyVersionPinningValidator (test scope) | module | effective model | WARNING |
@@ -372,7 +374,7 @@ The names of all files are checked too, with the rules for code. A folder is rep
 
 ## Database Migrations
 
-`MigrationValidator` compares the versioned Flyway migrations with the merge base, to find edited and deleted ones, and with the tip of the branch, to find a version that somebody else merged in the meantime. Versions are compared per directory, because a project can have the same migrations for several databases. Repeatable (`R__`) and undo (`U1__`) migrations are left out.
+`MigrationValidator` compares the versioned Flyway migrations with the merge base, to find edited and deleted ones, and with the tip of the branch, to find a version that somebody else merged in the meantime. Versions are compared per `db/migration` folder, subfolders included, as Flyway reads them too. A folder named after a database (`h2`, `postgresql`, the names Spring Boot uses for `{vendor}`, and the short names `postgres` and `mssql`) and the `db/migration` of another module keep their own versions, because a project can have the same migrations for several databases. So do folders such as `master/` and `tenant/` that already share a version on the branch: Flyway would not start if it read them together, so they must be run separately. When the branch can't be read, as in a shallow clone, each folder is compared on its own. The message names each file with its subfolder. Repeatable (`R__`) and undo (`U1__`) migrations are left out.
 
 ## SNAPSHOT Dependencies
 
@@ -380,7 +382,7 @@ Modules of the same build are released together, so they are not reported. They 
 
 ## Commit Validation
 
-`ConventionalCommitValidator` is disabled unless `validateCommits=true`. It runs `git log --no-merges --format=%s -n <count>` with `LC_ALL=C`, so git's messages are in English and can be parsed reliably. It returns a single INFO finding when the directory is not a git work tree or git is unavailable, and nothing for a repository with no commits yet. Git-generated `Merge ...` and `Revert "..."` subjects are ignored. The parsing is in a package-private method so it can be tested without a repository.
+`ConventionalCommitValidator` is disabled unless `validateCommits=true`. It runs `git log --no-merges --format=%s -n <count>` and reads only its standard output; git's warnings and errors go to stderr, which is discarded, so they are never taken for commit subjects. It returns a single INFO finding when the directory is not a git work tree or git is unavailable, and nothing for a repository with no commits yet. Git-generated `Merge ...` and `Revert "..."` subjects are ignored. The parsing is in a package-private method so it can be tested without a repository.
 
 ## License Compliance
 
@@ -440,7 +442,7 @@ In a reactor build the mojo runs once per module. Repository-wide checks scan th
 
 Each validator therefore declares a `ValidationScope`:
 
-* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, AI agent, commit, history, migration and SBOM validators.
+* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, AI agent, commit, history, migration, SBOM and README version validators.
 * `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities.
 
 ```text
@@ -602,13 +604,14 @@ Every parameter has a `hygiene.*` property, so it can be set in the pom or on th
 * Small bots: `claim.yml` assigns an issue to whoever comments `take`, up to three per person (issues with a merged pull request by that person no longer count), and explains that to people who ask in a sentence, `pull-requests.yml` labels pull requests by the type in their title and runs the helper bot (`.github/scripts/helper-bot.py`), which keeps one comment on each pull request of a contributor that says what happens next, `waiting.yml` reminds authors who have to answer (`waiting.py`), and `scorecard.yml` rates how well the repository is protected. None of them runs code from a pull request.
 * The helper bot is the GitHub App `console-mojoAdmin`, so that contributors get all comments of `pull-requests.yml`, `claim.yml`, `forgotten.yml`, `take-back.yml` and `waiting.yml` from the same bot. Without the app, or when it can't sign in, these workflows write as `github-actions[bot]`. The app needs the permission to write issues and pull requests and no webhook, and has to be installed on this repository. Its client ID goes into the variable `MOJO_CLIENT_ID` and its private key into the secret `MOJO_PRIVATE_KEY`.
 * After a review asked for changes, it is the author's turn until they write something or change something of their own. The bot compares the pull request with the version that was reviewed (`pulls.py`), so merging `main` or moving the changelog entry doesn't count.
+* Checks start by themselves for everybody except people whose GitHub account is new (Settings → Actions → General). Auto-merge is on, so a maintainer can approve while the checks still run and press **Enable auto-merge**. A new push by the author removes the approval. The helper bot says so in its comment.
 * The helper bot does three more things. It starts CI again, at most twice, when Maven Central refused a download, or Maven itself couldn't be downloaded (`restart.py`). It keeps an issue with the merge plan (`merge-plan.py`): which pull requests are ready, in which order they fit together, and which ones change the same lines. For that it merges them in memory with `git merge-tree`, it never runs code from them. And after a release it tells contributors that their work is out (`release-thanks.py`).
 * Actions are pinned to a commit, because a tag can be moved. Dependabot updates the commit and the version behind it.
 * `forgotten.yml` asks people who took an issue and went quiet after two weeks, and frees the issue when there is no answer for another week. An open pull request that mentions the issue counts as news.
 * `take-back.yml` is a button for maintainers (Actions → Take back issues → Run workflow). It takes a person off all their open issues and writes the reason in a red box on each one. For somebody who has to be blocked, run it before the block, because GitHub removes a blocked person from all issues without a comment.
 * `.bestpractices.json` has the answers for the [OpenSSF Best Practices badge](https://www.bestpractices.dev). The website reads them from there, so change them together with what they describe.
 * `action.yml` is the GitHub Action. The self-check uses it, so each pull request tests it. Its default version is set with each release.
-* `website.yml` publishes `docs` as a website. `website` has its start page and its look, without any library. `gate.js` there draws the gate with WebGL. `links.yml` looks for dead links once a week.
+* `website.yml` publishes `docs` as a website after each merge. Before that, `contributors.py` writes everyone with a merged pull request on the contributors page and draws the picture for the README and a badge for each person (`badge.py`). The helper bot shows the badge to people after their first merge. `website` has its start page and its look, without any library. `gate.js` there draws the gate with WebGL. `links.yml` looks for dead links once a week.
 * Source and javadoc jars, the SBOM, GPG signing and Central publishing are in the `release` profile, so normal builds need no signing key. `project.build.outputTimestamp` makes the jars and the SBOM reproducible, and the release workflow signs a proof of origin. [RELEASING.md](RELEASING.md) describes a release.
 
 ---
@@ -631,6 +634,7 @@ hygieneMojo
 ├── website
 ├── src
 │   ├── main/java/io/github/hygienelabs/hygiene
+│   │   ├── json
 │   │   ├── model
 │   │   ├── report
 │   │   ├── spi

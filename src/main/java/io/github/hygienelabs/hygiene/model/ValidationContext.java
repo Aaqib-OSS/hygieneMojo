@@ -117,12 +117,21 @@ public final class ValidationContext {
     }
 
     /**
-     * Whether Maven runs offline, with {@code -o}. A rule that would need the
-     * network should skip its check then.
+     * Every project of the current build.
      *
-     * @return {@code true} when Maven is offline
+     * @return the reactor projects, empty outside a reactor
      */
-    public boolean isOffline() {
+    public List<MavenProject> getReactorProjects() {
+        return reactorProjects;
+    }
+
+    /**
+         * Whether Maven runs offline, with -o. A rule that would need the
+              * network should skip its check then.
+                   *
+                        * @return true when Maven is offline
+                             */
+  public boolean isOffline() {
         return offline;
     }
 

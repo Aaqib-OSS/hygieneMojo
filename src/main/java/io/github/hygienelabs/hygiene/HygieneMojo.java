@@ -30,6 +30,7 @@ import io.github.hygienelabs.hygiene.validator.LicenseComplianceValidator;
 import io.github.hygienelabs.hygiene.validator.MergeConflictValidator;
 import io.github.hygienelabs.hygiene.validator.MigrationValidator;
 import io.github.hygienelabs.hygiene.validator.PluginVersionPinningValidator;
+import io.github.hygienelabs.hygiene.validator.ReadmeVersionValidator;
 import io.github.hygienelabs.hygiene.validator.SbomExistenceValidator;
 import io.github.hygienelabs.hygiene.validator.SensitiveFileValidator;
 import io.github.hygienelabs.hygiene.validator.SnapshotDependencyValidator;
@@ -78,9 +79,10 @@ public class HygieneMojo extends AbstractMojo {
     private static final Set<String> LINE_RULES = Set.of(
             "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004");
 
-    // a vulnerability can be published against a pom nobody touched, the others compare with the branch themselves
+    // a vulnerability can be published against a pom nobody touched, HM-SRC-003 summarizes the whole project,
+    // and the others compare with the branch themselves
     private static final Set<String> NOT_BASELINED = Set.of(
-            "HM-VLN-001", "HM-SEC-004", "HM-DB-001", "HM-DB-002", "HM-DB-003");
+            "HM-VLN-001", "HM-SEC-004", "HM-SRC-003", "HM-DB-001", "HM-DB-002", "HM-DB-003");
 
     private static final String SKIPPED_CHECKS_WARNED = "hygiene.repositoryChecksSkippedWarned";
     private static final String DEFAULT_PLUGIN_KEY = "io.github.hygienelabs:hygiene-maven-plugin";
@@ -377,7 +379,8 @@ public class HygieneMojo extends AbstractMojo {
                 new CommitHistoryValidator(),
                 new MigrationValidator(),
                 new HiddenCharacterValidator(),
-                new AgentConfigValidator()
+                new AgentConfigValidator(),
+                new ReadmeVersionValidator()
         );
     }
 
