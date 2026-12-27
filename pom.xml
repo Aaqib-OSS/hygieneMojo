@@ -110,6 +110,18 @@
     </dependencies>
     <build>
         <testSourceDirectory>${tests}</testSourceDirectory>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>docs/rules</directory>
+                <targetPath>io/github/hygienelabs/hygiene/rules</targetPath>
+                <includes>
+                    <include>HM-*.md</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

@@ -2,6 +2,12 @@
 
 Every finding has a rule ID that never changes. Each rule has a page with an example, the reason, and how to fix it. Use the ID to [turn a rule off](configuration.md), to [waive a finding](existing-projects.md#waivers), or to find it in [GitHub Code Scanning](ci.md). Rules marked as opt-in are off by default.
 
+## Explain a rule in the terminal
+
+Run `mvn hygiene:explain -Dhygiene.rule=HM-SEC-002` to read the rule's bundled page in the terminal. Leave out `-Dhygiene.rule` to list built-in rules with their name and default severity. Rule IDs are case-insensitive. Unknown IDs fail with a hint to list the rules.
+
+The goal does not inspect a Maven project and reads no data from the network. In a directory without a pom, use the full plugin coordinates (replace the version with the installed version), for example `mvn io.github.hygienelabs:hygiene-maven-plugin:0.8.0:explain -Dhygiene.rule=HM-SEC-002`. If the plugin is already available locally, use `-o` for offline Maven.
+
 ## All rules
 
 | Rule ID | Validator | Default severity | What it checks |
