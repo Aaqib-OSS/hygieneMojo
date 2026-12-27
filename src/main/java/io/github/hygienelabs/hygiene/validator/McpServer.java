@@ -37,86 +37,43 @@ final class McpServer {
     static String unpinned(String command, List<String> args) {
         List<String> words = new ArrayList<>(List.of(command.strip().split("\\s+")));
         words.addAll(args);
-        words.set(0, program(words.get(0)));
-        // cmd /c npx on windows, and sh -c "npx ..." hide the real command, so unwrap in a loop
-        while (!words.isEmpty()) {
-            String first = words.get(0);
-            if (first.equals("cmd") && words.size() > 2) {
-                words = new ArrayList<>(words.subList(2, words.size()));
-            } else if (Set.of("sh", "bash", "zsh", "dash").contains(first)) {
-                int flag = -1;
-                for (int i = 1; i < words.size(); i++) {
-                    if (words.get(i).matches("-[a-z]*c[a-z]*")) {
-                        flag = i;
-                        break;
-                    }
-                }
-                if (flag < 0 || flag + 1 >= words.size()) {
-                    break;
-                }
-                String script = words.get(flag + 1);
-                for (String separator : List.of(";", "&&", "||", "|")) {
-                    int cut = script.indexOf(separator);
-                    if (cut >= 0) {
-                        script = script.substring(0, cut);
-                    }
-                }
-                words = new ArrayList<>();
-                for (String token : script.replace((char) 9, ' ').split(" ")) {
-                    String word = token;
-                    while (!word.isEmpty() && (word.charAt(0) == 34 || word.charAt(0) == 39)) {
-                        word = word.substring(1);
-                    }
-                    while (!word.isEmpty()
-                            && (word.charAt(word.length() - 1) == 34
-                                    || word.charAt(word.length() - 1) == 39)) {
-                        word = word.substring(0, word.length() - 1);
-                    }
-                    if (!word.isEmpty()) {
-                        words.add(word);
-                    }
-                }
-                while (!words.isEmpty() && words.get(0).matches("[A-Za-z_][A-Za-z0-9_]*=.*")) {
-                    words.remove(0);
-                }
-                if (!words.isEmpty() && words.get(0).equals("exec")) {
-                    words.remove(0);
-                }
-                if (words.isEmpty()) {
-                    break;
-                }
-            } else {
-                break;
-            }
-            words.set(0, program(words.get(0)));
+        return unpinned(words);
+    }
+
+    private static String unpinned(List<String> given) {
+        List<String> words = new ArrayList<>(given);
+        while (!words.isEmpty()
+                && (words.get(0).matches("[A-Za-z_][A-Za-z0-9_]*=.*")
+                        || program(words.get(0)).equals("exec"))) {
+            words.remove(0);
         }
         if (words.isEmpty()) {
             return null;
         }
+        String first = program(words.get(0));
+        words.set(0, first);
+        // cmd /c npx on windows, and sh -c "npx ..." hide the real command
+        if (first.equals("cmd") && words.size() > 2) {
+            return unpinnedInScript(String.join(" ", words.subList(2, words.size())));
+        }
+        if (Set.of("sh", "bash", "zsh", "dash").contains(first)) {
+            return unpinnedInShell(words);
+        }
         String spec;
         Pattern pinned;
-        if (starts(words, "npx") || starts(words, "bunx")) {
+        if (starts(words, "npx") || starts(words, "bunx") || starts(words, "pnpm", "dlx")
+                || starts(words, "yarn", "dlx") || starts(words, "npm", "exec")) {
             spec = target(words, 1, NPM_OPTIONS, Set.of("-p", "--package"));
             pinned = NPM_VERSION;
-        } else if (starts(words, "npm", "exec") || starts(words, "npm", "x") || starts(words, "pnpm", "dlx")
-                || starts(words, "yarn", "dlx") || starts(words, "bun", "x")) {
-            spec = target(words, 2, NPM_OPTIONS, Set.of("-p", "--package"));
-            pinned = NPM_VERSION;
-        } else if (starts(words, "uvx")) {
-            spec = target(words, 1, PYTHON_OPTIONS, Set.of("--from"));
+        } else if (starts(words, "uvx") || starts(words, "pipx", "run")) {
+            spec = target(words, 1, PYTHON_OPTIONS, Set.of("--from", "--spec"));
             pinned = PYTHON_VERSION;
-        } else if (starts(words, "uv", "tool", "run")) {
-            spec = target(words, 3, PYTHON_OPTIONS, Set.of("--from"));
+        } else if (starts(words, "uv", "tool", "run") || starts(words, "uv", "run")) {
+            spec = target(words, 1, PYTHON_OPTIONS, Set.of("--from", "--spec"));
             pinned = PYTHON_VERSION;
-        } else if (starts(words, "pipx", "run")) {
-            spec = target(words, 2, PYTHON_OPTIONS, Set.of("--spec"));
-            pinned = PYTHON_VERSION;
-        } else if (starts(words, "docker", "container", "run")
-                || starts(words, "podman", "container", "run")) {
-            spec = target(words, 3, CONTAINER_OPTIONS, Set.of());
-            pinned = IMAGE_VERSION;
-        } else if (starts(words, "docker", "run") || starts(words, "podman", "run")) {
-            spec = target(words, 2, CONTAINER_OPTIONS, Set.of());
+        } else if (starts(words, "docker", "run") || starts(words, "docker", "container", "run")
+                || starts(words, "podman", "run") || starts(words, "podman", "container", "run")) {
+            spec = target(words, 1, CONTAINER_OPTIONS, Set.of());
             pinned = IMAGE_VERSION;
         } else {
             return null;
@@ -125,34 +82,85 @@ final class McpServer {
         return pinned.matcher(spec).matches() || GIT_COMMIT.matcher(spec).matches() ? null : spec;
     }
 
-    // an address can hold a password, in front of the host, in the path or in the query
+    // unwraps sh -c "..." and the like. every command in the script is checked,
+    // not just the first, because a setup step such as cd, source or export
+    // often comes before the server itself
+    private static String unpinnedInShell(List<String> words) {
+        int flag = -1;
+        for (int i = 1; i < words.size(); i++) {
+            if (words.get(i).matches("-[a-z]*c[a-z]*")) {
+                flag = i;
+                break;
+            }
+        }
+        if (flag < 0 || flag + 1 >= words.size()) {
+            return null;
+        }
+        // the script may arrive as one argument or spread over several
+        return unpinnedInScript(String.join(" ", words.subList(flag + 1, words.size())));
+    }
+
+    // the first command in the script that has no fixed version, if any
+    private static String unpinnedInScript(String script) {
+        for (String segment : script.split("\\s*(?:&&|\\|\\||[;|\\n])\\s*")) {
+            String found = unpinned(wordsOf(segment));
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private static List<String> wordsOf(String segment) {
+        List<String> words = new ArrayList<>();
+        for (String token : segment.split("\\s+")) {
+            String word = token;
+            while (!word.isEmpty() && (word.charAt(0) == '"' || word.charAt(0) == '\'')) {
+                word = word.substring(1);
+            }
+            while (!word.isEmpty()
+                    && (word.charAt(word.length() - 1) == '"'
+                            || word.charAt(word.length() - 1) == '\'')) {
+                word = word.substring(0, word.length() - 1);
+            }
+            if (!word.isEmpty()) {
+                words.add(word);
+            }
+        }
+        return words;
+    }
+
+    // a host on its own, so a password in the address is never printed
     static String printable(String spec) {
         Matcher address = ADDRESS.matcher(spec);
-        boolean found = address.matches();
-        // a mistyped address can have the password in front of the https://
-        if (MAYBE_PASSWORD.matcher(found ? address.group(1) : spec).find()) return "an address";
-        return found ? address.group(1) + address.group(2) + "/..." : spec;
+        if (!address.matches()) {
+            return spec;
+        }
+        String host = address.group(2);
+        return MAYBE_PASSWORD.matcher(spec).find() ? address.group(1) + host : spec;
     }
 
     private static String program(String command) {
         String name = command.substring(Math.max(command.lastIndexOf('/'), command.lastIndexOf('\\')) + 1);
-        return name.toLowerCase(Locale.ROOT).replaceFirst("\\.(cmd|exe|bat)$", "");
+        return name.toLowerCase(Locale.ROOT).replaceFirst("\\.(exe|cmd|bat|ps1)$", "");
     }
 
     private static boolean starts(List<String> words, String... expected) {
         return words.size() > expected.length && words.subList(0, expected.length).equals(List.of(expected));
     }
 
-    // the first word that is no option, unless an option names the package. withValue options take the next word
+    // the first word that is not an option or the value of one, unless the
+    // option is the one that names the package, as in npx -p @acme/mcp
     private static String target(List<String> words, int from, Set<String> withValue, Set<String> naming) {
         for (int i = from; i < words.size(); i++) {
             String word = words.get(i);
-            int equals = word.indexOf('=');
-            if (naming.contains(word)) return i + 1 < words.size() ? words.get(i + 1) : null;
-            if (equals > 0 && naming.contains(word.substring(0, equals))) return word.substring(equals + 1);
+            if (naming.contains(word)) {
+                return i + 1 < words.size() ? words.get(i + 1) : null;
+            }
             if (withValue.contains(word)) {
                 i++;
-            } else if (!word.startsWith("-")) {
+            } else if (!word.equals("dlx") && !word.equals("exec") && !word.equals("tool")
+                    && !word.equals("run") && !word.equals("container") && !word.startsWith("-")) {
                 return word;
             }
         }
@@ -160,6 +168,6 @@ final class McpServer {
     }
 
     private static boolean isLocal(String spec) {
-        return spec.startsWith(".") || spec.startsWith("/") || spec.startsWith("~") || spec.startsWith("file:");
+        return spec.startsWith(".") || spec.startsWith("/") || spec.startsWith("~");
     }
 }
