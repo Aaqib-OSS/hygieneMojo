@@ -61,27 +61,28 @@ final class McpServer {
         }
         String spec;
         Pattern pinned;
-        if (starts(words, "npx") || starts(words, "bunx") || starts(words, "pnpm", "dlx")
-                || starts(words, "yarn", "dlx") || starts(words, "npm", "exec")) {
+        if (starts(words, "npx") || starts(words, "bunx")) {
             spec = target(words, 1, NPM_OPTIONS, Set.of("-p", "--package"));
             pinned = NPM_VERSION;
+        } else if (starts(words, "npm", "exec") || starts(words, "npm", "x") || starts(words, "pnpm", "dlx")
+                || starts(words, "yarn", "dlx") || starts(words, "bun", "x")) {
+            spec = target(words, 2, NPM_OPTIONS, Set.of("-p", "--package"));
+            pinned = NPM_VERSION;
         } else if (starts(words, "uvx")) {
-            spec = target(words, 1, PYTHON_OPTIONS, Set.of("--from", "--spec"));
-            pinned = PYTHON_VERSION;
-        } else if (starts(words, "pipx", "run")) {
-            spec = target(words, 2, PYTHON_OPTIONS, Set.of("--spec"));
+            spec = target(words, 1, PYTHON_OPTIONS, Set.of("--from"));
             pinned = PYTHON_VERSION;
         } else if (starts(words, "uv", "tool", "run")) {
             spec = target(words, 3, PYTHON_OPTIONS, Set.of("--from"));
             pinned = PYTHON_VERSION;
-        } else if (starts(words, "uv", "run")) {
-            spec = target(words, 2, PYTHON_OPTIONS, Set.of("--from"));
+        } else if (starts(words, "pipx", "run")) {
+            spec = target(words, 2, PYTHON_OPTIONS, Set.of("--spec"));
             pinned = PYTHON_VERSION;
+        } else if (starts(words, "docker", "container", "run")
+                || starts(words, "podman", "container", "run")) {
+            spec = target(words, 3, CONTAINER_OPTIONS, Set.of());
+            pinned = IMAGE_VERSION;
         } else if (starts(words, "docker", "run") || starts(words, "podman", "run")) {
             spec = target(words, 2, CONTAINER_OPTIONS, Set.of());
-            pinned = IMAGE_VERSION;
-        } else if (starts(words, "docker", "container", "run") || starts(words, "podman", "container", "run")) {
-            spec = target(words, 3, CONTAINER_OPTIONS, Set.of());
             pinned = IMAGE_VERSION;
         } else {
             return null;
@@ -138,15 +139,13 @@ final class McpServer {
         return words;
     }
 
-    // a host on its own, so a password in the address is never printed
+    // an address can hold a password, in front of the host, in the path or in the query
     static String printable(String spec) {
         Matcher address = ADDRESS.matcher(spec);
-        if (!address.matches()) return spec;
-        String rest = spec.substring(address.group(1).length());
-        String host = address.group(2);
-        String shown = address.group(1) + host;
-        if (rest.length() > host.length()) shown += "/...";
-        return MAYBE_PASSWORD.matcher(rest).find() ? shown : spec;
+        boolean found = address.matches();
+        // a mistyped address can have the password in front of the https://
+        if (MAYBE_PASSWORD.matcher(found ? address.group(1) : spec).find()) return "an address";
+        return found ? address.group(1) + address.group(2) + "/..." : spec;
     }
 
     private static String program(String command) {
@@ -158,22 +157,16 @@ final class McpServer {
         return words.size() > expected.length && words.subList(0, expected.length).equals(List.of(expected));
     }
 
-    // the first word that is not an option or the value of one, unless the
-    // option is the one that names the package, as in npx -p @acme/mcp
+    // the first word that is no option, unless an option names the package. withValue options take the next word
     private static String target(List<String> words, int from, Set<String> withValue, Set<String> naming) {
         for (int i = from; i < words.size(); i++) {
             String word = words.get(i);
-            if (word.contains("=")) {
-                String option = word.substring(0, word.indexOf('='));
-                if (naming.contains(option)) return word.substring(word.indexOf('=') + 1);
-                if (withValue.contains(option)) continue;
-            }
-            if (naming.contains(word)) {
-                return i + 1 < words.size() ? words.get(i + 1) : null;
-            }
+            int equals = word.indexOf('=');
+            if (naming.contains(word)) return i + 1 < words.size() ? words.get(i + 1) : null;
+            if (equals > 0 && naming.contains(word.substring(0, equals))) return word.substring(equals + 1);
             if (withValue.contains(word)) {
                 i++;
-            } else if (!word.equals("dlx") && !word.equals("exec") && !word.startsWith("-")) {
+            } else if (!word.startsWith("-")) {
                 return word;
             }
         }
