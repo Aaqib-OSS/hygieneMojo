@@ -89,6 +89,13 @@ final class SecretPatterns {
     // the key of a key and value pair is the name of a setting: password, db.password, client_secret
     private static final Pattern SETTING_KEY = Pattern.compile("[A-Za-z][\\w.-]*");
     private static final Pattern LETTERS_ONLY = Pattern.compile("[A-Za-z._-]+");
+    // the calls that take exactly one key and one value, addEnv and withEnv too
+    private static final Pattern PAIR_CALL = Pattern.compile(
+            "\\b(?:put|putIfAbsent|setProperty|Map\\.entry|add|set|header|\\w*[eE]nv)\\s*\\($");
+    // in Map.of the first, third, fifth argument is a key, so an even number of arguments comes before it
+    private static final String ARGUMENT = "(?:\"(?:\\\\.|[^\"\\\\])*+\"|[^\"'(),]|\\([^\"'()]*+\\))++";
+    private static final Pattern MAP_OF = Pattern.compile(
+            "\\bMap\\.of\\s*\\((?:" + ARGUMENT + "," + ARGUMENT + ",)*+$");
     // a version in package.json or a lockfile: "parse-passwd": "^1.0.0"
     private static final Pattern VERSION = Pattern.compile("[\\^~<>=v]*\\d+(\\.[\\dx*]+)+([-+][\\w.]*)?");
     private static final Pattern EXPRESSION_TAIL = Pattern.compile("[^\\w.-].*$");
@@ -257,16 +264,16 @@ final class SecretPatterns {
     }
 
     // a key and its value as two arguments: Map.of("password", "x"), props.put("password", "x").
-    // getProperty("password", "") and log.info("password", "is missing") are something else, and so are
-    // lists of words or file names such as Set.of("password", "token") or ".pgpass", ".htpasswd"
+    // in other calls the two only happen to be next to each other: getProperty("password", ""),
+    // getSsl(null, "password", "classpath:test.jks") or Set.of("password", "token")
     private static String matchKeyAndValue(boolean templates, List<Literal> literals) {
         for (int i = 0; i + 1 < literals.size(); i++) {
             Literal key = literals.get(i);
             Literal value = literals.get(i + 1);
-            boolean argument = key.before().endsWith("(") || key.before().endsWith(",");
-            if (!argument || key.next() != ',' || !value.before().endsWith(",")
-                    || !SETTING_KEY.matcher(key.content()).matches()
-                    || (value.next() != ')' && value.next() != ',')) {
+            boolean pairCall = value.next() == ')' && PAIR_CALL.matcher(key.before()).find();
+            boolean mapOf = (value.next() == ')' || value.next() == ',') && MAP_OF.matcher(key.before()).find();
+            if (!(pairCall || mapOf) || key.next() != ',' || !value.before().endsWith(",")
+                    || !SETTING_KEY.matcher(key.content()).matches()) {
                 continue;
             }
             String pair = "\"" + key.content() + "\": \"" + value.content() + "\"";
