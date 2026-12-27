@@ -448,7 +448,11 @@ class HardcodedSecretValidatorTest {
             "@Value(\"${db.password:changeme}\") String password;",
             "@Value(\"${spring.datasource.password:db.password}\") String password;",
             "@Value(\"${app.token-header:X-Auth-Token}\") String header;",
-            "@Value(\"${jwt.token-validity:86400000}\") long validity;"
+            "@Value(\"${jwt.token-validity:86400000}\") long validity;",
+            "@Value(\"${auth.token:Authorization}\") String header;",
+            "@Value(\"${db.password:Change Me}\") String password;",
+            "String command = \"run ${DB_PASSWORD:?missing-value}\";",
+            "String command = \"run ${DB_PASSWORD:+--password}\";"
     })
     void springDefaultThatIsNotASecretIsSkipped(String line) throws Exception {
         write(root, "src/main/java/A.java", line + "\n");
