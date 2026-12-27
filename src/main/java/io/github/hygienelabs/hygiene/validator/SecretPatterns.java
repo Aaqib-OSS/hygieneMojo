@@ -34,6 +34,9 @@ final class SecretPatterns {
 
     private static final String TOKEN_ASSIGNMENT = "token assignment";
     private static final Set<String> SQL_EXTENSIONS = Set.of(".sql");
+    private static final Set<String> YAML_EXTENSIONS = Set.of(".yaml", ".yml");
+    private static final Pattern YAML_ENV_FIELD = Pattern.compile(
+            "^(\\s*)(-\\s+)?['\"]?(name|value)['\"]?\\s*:\\s*(.*?)(?:\\s+#.*)?$");
     private static final Set<String> BATCH_EXTENSIONS = Set.of(".bat", ".cmd");
     // REM and :: start a comment in a batch file, @REM too
     private static final Pattern BATCH_COMMENT = Pattern.compile("(?i)(@?rem(\\s|$)|::)");
@@ -163,6 +166,8 @@ final class SecretPatterns {
 
     // next is the first character after the literal that isn't a space, 0 at the end of the line
     private record Literal(String before, String content, char next) {}
+    private record YamlEnvField(String key, String value, int keyIndent, int sequenceIndent) {}
+    record KubernetesEnvMatch(String match, int valueLineOffset) {}
 
     private SecretPatterns() {}
 
@@ -207,6 +212,47 @@ final class SecretPatterns {
         boolean templates = readsVariables(path, fileName);
         if (isDockerfile(fileName)) line = OLD_ENV.matcher(line).replaceFirst("$1=");
         return code ? matchCode(fileName, templates, line, inTextBlock) : matchAssignment(templates, line);
+    }
+
+    static KubernetesEnvMatch matchKubernetesEnvPair(String path, String firstLine, String secondLine) {
+        String fileName = ValidatorFileUtils.fileName(path);
+        if (!ValidatorFileUtils.hasExtension(fileName, YAML_EXTENSIONS)) return null;
+
+        YamlEnvField first = yamlEnvField(firstLine);
+        YamlEnvField second = yamlEnvField(secondLine);
+        if (first == null || second == null || first.key().equals(second.key())
+                || !areSiblingYamlFields(first, second)) return null;
+
+        YamlEnvField name = first.key().equals("name") ? first : second;
+        YamlEnvField value = first.key().equals("value") ? first : second;
+        String combined = unquoteYamlScalar(name.value()) + ": " + value.value();
+        String match = matchAssignment(readsVariables(path, fileName), combined);
+        return match == null ? null : new KubernetesEnvMatch(match, first.key().equals("value") ? 0 : 1);
+    }
+
+    private static YamlEnvField yamlEnvField(String line) {
+        Matcher matcher = YAML_ENV_FIELD.matcher(line);
+        if (!matcher.matches()) return null;
+        int leadingIndent = matcher.group(1).length();
+        String sequence = matcher.group(2);
+        int keyIndent = leadingIndent + (sequence == null ? 0 : sequence.length());
+        return new YamlEnvField(matcher.group(3), matcher.group(4).strip(),
+                keyIndent, sequence == null ? -1 : leadingIndent);
+    }
+
+    private static boolean areSiblingYamlFields(YamlEnvField first, YamlEnvField second) {
+        return first.sequenceIndent() >= 0 && second.sequenceIndent() < 0
+                && second.keyIndent() == first.sequenceIndent() + 2;
+    }
+
+    private static String unquoteYamlScalar(String value) {
+        if (value.length() >= 2) {
+            char quote = value.charAt(0);
+            if ((quote == '"' || quote == '\\'') && value.charAt(value.length() - 1) == quote) {
+                return value.substring(1, value.length() - 1);
+            }
+        }
+        return value;
     }
 
     static String matchToken(String line) {

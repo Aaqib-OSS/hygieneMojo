@@ -90,15 +90,23 @@ public final class HardcodedSecretValidator implements HygieneValidator {
 
             String next = i + 1 < lines.size() ? lines.get(i + 1) : "";
             String match = SecretPatterns.match(path, line, next, textBlockLine);
+            int findingLine = i + 1;
+            if (match == null) {
+                SecretPatterns.KubernetesEnvMatch envMatch = SecretPatterns.matchKubernetesEnvPair(path, line, next);
+                if (envMatch != null) {
+                    match = envMatch.match();
+                    findingLine += envMatch.valueLineOffset();
+                }
+            }
             if (match != null) {
                 findings.add(Finding.of(
                         Severity.ERROR,
                         getClass().getSimpleName(),
                         "Potential hardcoded secret at "
-                                + file.getAbsolutePath() + ":" + (i + 1)
+                                + file.getAbsolutePath() + ":" + findingLine
                                 + " — matched pattern: " + match,
                         RULE_ID,
-                        FindingLocation.at(path, i + 1)
+                        FindingLocation.at(path, findingLine)
                 ));
             } else if (entropy && canHoldRandomSecret(name, line.trim())) {
                 checkEntropy(file, path, name, i + 1, line.trim(), textBlockLine, cfg.getEntropyThreshold(), findings);

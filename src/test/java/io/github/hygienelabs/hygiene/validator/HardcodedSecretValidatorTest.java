@@ -34,6 +34,52 @@ class HardcodedSecretValidatorTest {
     }
 
     @Test
+    void kubernetesEnvPasswordWithNameFirstIsReportedAtValueLine() throws Exception {
+        write(root, "deploy.yml", "env:\n  - name: DB_PASSWORD\n    value: hunter2hunter2\n");
+
+        assertThat(validator.validate(context(root))).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.ERROR);
+            assertThat(f.ruleId()).isEqualTo("HM-SEC-001");
+            assertThat(f.message()).contains("deploy.yml:3").doesNotContain("hunter2hunter2");
+            assertThat(f.location()).isEqualTo(FindingLocation.at("deploy.yml", 3));
+        });
+    }
+
+    @Test
+    void kubernetesEnvPasswordWithValueFirstIsReportedAtValueLine() throws Exception {
+        write(root, "deployment.yaml",
+                "env:\n  - value: hunter2hunter2\n    name: DB_PASSWORD\n  - value: hunter2hunter2\n");
+
+        assertThat(validator.validate(context(root))).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.ERROR);
+            assertThat(f.ruleId()).isEqualTo("HM-SEC-001");
+            assertThat(f.message()).contains("deployment.yaml:2").doesNotContain("hunter2hunter2");
+            assertThat(f.location()).isEqualTo(FindingLocation.at("deployment.yaml", 2));
+        });
+    }
+
+    @Test
+    void kubernetesEnvReferencesAndSeparateEntriesAreSkipped() throws Exception {
+        write(root, "deploy.yml",
+                "env:\n"
+                        + "  - name: DB_PASSWORD\n"
+                        + "    valueFrom:\n"
+                        + "      secretKeyRef:\n"
+                        + "        name: existing-secret\n"
+                        + "        key: password\n"
+                        + "  - name: DB_PASSWORD\n"
+                        + "    value: $(OTHER)\n"
+                        + "  - name: DB_PASSWORD\n"
+                        + "    value: ${DB_PASSWORD}\n"
+                        + "  - name: DB_PASSWORD\n"
+                        + "    value: {{ .Values.password }}\n"
+                        + "  - name: DB_PASSWORD\n"
+                        + "  - value: hunter2hunter2\n");
+
+        assertThat(validator.validate(context(root))).isEmpty();
+    }
+
+    @Test
     void passwordAssignmentIsError() throws Exception {
         write(root, "src/main/resources/application.properties", "server.port=8080\ndb.password=mysecret123\n");
 
