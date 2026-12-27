@@ -154,7 +154,17 @@ class LicenseComplianceValidatorTest {
         assertThat(run(lib("a"))).singleElement().satisfies(f -> {
             assertThat(f.ruleId()).isEqualTo("HM-LIC-002");
             assertThat(f.message()).contains("GPL-3.0-only", "AGPL-3.0-only");
+            assertThat(f.message()).endsWith("is licensed under GPL-3.0-only or AGPL-3.0-only.");
         });
+    }
+
+    @Test
+    void urlOfOneChoiceDoesNotDecideForTheOthers() throws IOException {
+        pom("a", "<licenses><license><name>GPL-3.0-only OR MIT</name>"
+                + "<url>https://www.gnu.org/licenses/gpl-3.0.html</url></license></licenses>");
+        cfg.setDeniedLicenses(List.of("GPL-3.0-only"));
+
+        assertThat(run(lib("a"))).isEmpty();
     }
 
     @Test
