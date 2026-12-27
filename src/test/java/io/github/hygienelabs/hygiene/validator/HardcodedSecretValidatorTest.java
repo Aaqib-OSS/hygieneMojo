@@ -682,7 +682,10 @@ class HardcodedSecretValidatorTest {
             "deploy.bat | mysql --user app --password %DB_PASSWORD%",
             "deploy.cmd | curl -u app:!API_PASSWORD! https://example.org",
             "deploy.cmd | curl -u %USER%:%PASS% https://example.org",
-            "backup.sh | mysql --password changeme"
+            "backup.sh | mysql --password changeme",
+            "backup.sh | echo \"  --password PASSWORD  the password of the user\"",
+            "deploy.sh | curl -u user:password https://example.org",
+            "deploy.sh | curl -fsSO https://example.org/a.tar && docker run -u app:appgroup image"
     })
     void passwordReadFromSomewhereElseOnTheCommandLineIsSkipped(String file, String line) throws Exception {
         write(root, file, line + "\n");
