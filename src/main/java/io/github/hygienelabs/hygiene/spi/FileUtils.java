@@ -44,8 +44,8 @@ public final class FileUtils {
 
     /**
      * The lines of a file, or an empty list when the file cannot be read or is
-     * not valid text in the default charset. A rule that scans files does not
-     * have to handle unreadable ones itself.
+     * not valid UTF-8. A rule that scans files does not have to handle
+     * unreadable ones itself.
      *
      * @param file the file to read
      * @return the lines, empty when the file cannot be read
