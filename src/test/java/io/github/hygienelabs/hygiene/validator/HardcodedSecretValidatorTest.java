@@ -475,7 +475,10 @@ class HardcodedSecretValidatorTest {
             "Map<String, String> props = Map.of(\"password\", \"hunter2hunter2\");",
             "Map.of(\"user\", \"sa\", \"db.password\", \"hunter2hunter2\")",
             "props.put(\"client_secret\", \"hunter2hunter2\");",
-            "headers.add(\"token\", \"s3cr3t-t0ken-value\");"
+            "headers.add(\"token\", \"s3cr3t-t0ken-value\");",
+            "Map.of(\"user\", user.name(), \"password\", \"hunter2hunter2\")",
+            "Map.entry(\"password\", \"hunter2hunter2\")",
+            "container.addEnv(\"OPENSEARCH_INITIAL_ADMIN_PASSWORD\", \"hunter2hunter2\");"
     })
     void credentialPassedAsKeyAndValueIsError(String line) throws Exception {
         write(root, "src/main/java/A.java", line + "\n");
@@ -496,7 +499,12 @@ class HardcodedSecretValidatorTest {
             "\".netrc\", \"_netrc\", \".pypirc\", \".git-credentials\", \".pgpass\", \".htpasswd\", \"kubeconfig\"",
             "Set.of(\"pgpass\", \"htpasswd\", \"auth-token\", \"refresh_token\")",
             "messages.put(\"password\", \"Passwort\");",
-            "map.put(\"password\", \"hunter2hunter2\" + suffix);"
+            "map.put(\"password\", \"hunter2hunter2\" + suffix);",
+            "Ssl ssl = getSsl(null, \"password\", \"classpath:test.jks\");",
+            "this(\"client-keystore.p12\", \"password\", \"client-truststore.p12\", \"password\");",
+            "table.addColumn(\"password\", \"VARCHAR(255)\");",
+            "List.of(\"username\", \"password\", \"oauth2\");",
+            "Map.of(\"field\", \"password\", \"hunter2hunter2\", \"x\")"
     })
     void keyAndValueThatAreNotASecretAreSkipped(String line) throws Exception {
         write(root, "src/main/java/A.java", line + "\n");
