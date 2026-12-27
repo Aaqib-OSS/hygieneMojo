@@ -8,12 +8,11 @@ import org.apache.maven.model.Dependency;
 import org.apache.maven.model.License;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 public final class LicenseComplianceValidator implements HygieneValidator {
 
@@ -52,21 +51,52 @@ public final class LicenseComplianceValidator implements HygieneValidator {
                     + " Run the check after dependencies are resolved, for example in the verify phase.");
         }
 
-        // split first, then normalize each part: "Apache License 2.0 OR MIT License" has to match the same two
-        // entries as a pom that lists the two licenses separately
-        List<String> licenses = declared.get().stream()
-                .flatMap(entry -> choices(entry.getName()).stream()
-                        .map(part -> LicenseNames.normalize(part, entry.getUrl())))
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
+        // a license may have only a url, so normalize first and split after that: "Apache License 2.0 OR MIT
+        // License" has to match the same two entries as a pom that lists the two licenses separately
+        List<Declared> declaredLicenses = new ArrayList<>();
+        List<String> licenses = new ArrayList<>();
+        for (License entry : declared.get()) {
+            List<Name> whole = new ArrayList<>();
+            String normalized = LicenseNames.normalize(entry.getName(), entry.getUrl());
+            if (normalized != null) {
+                addOnce(whole, new Name(normalized, lower(normalized)));
+                addOnce(licenses, normalized);
+            }
+            if (entry.getName() != null && !entry.getName().isBlank()) {
+                addOnce(whole, new Name(entry.getName().strip(), lower(entry.getName().strip())));
+            }
+            List<Name> parts = new ArrayList<>();
+            for (String part : choices(entry.getName())) {
+                String name = LicenseNames.normalize(part, entry.getUrl());
+                if (name != null) {
+                    addOnce(parts, new Name(name, lower(name)));
+                    addOnce(licenses, name);
+                }
+            }
+            if (!whole.isEmpty() || !parts.isEmpty()) {
+                declaredLicenses.add(new Declared(List.copyOf(whole), List.copyOf(parts)));
+            }
+        }
         if (licenses.isEmpty()) {
             return finding(context, dep, Severity.WARNING, MISSING,
                     "No license declared: " + coords + " — neither its POM nor a parent POM has a <licenses> entry.");
         }
 
-        // several licenses in a pom mean the user may pick one, so a denied one only matters if there is no other
-        List<String> usable = licenses.stream().filter(l -> !denied.contains(lower(l))).toList();
+        // A whole choice that is denied counts for that choice and not for its parts on their own. Several licenses
+        // in a pom mean the user may pick one, so a denied one only matters when no other choice is left.
+        List<String> usable = new ArrayList<>();
+        for (Declared entry : declaredLicenses) {
+            if (entry.whole().stream().anyMatch(n -> denied.contains(n.key()))) {
+                continue;
+            }
+            List<Name> choices = entry.parts().isEmpty() ? entry.whole() : entry.parts();
+            for (Name choice : choices) {
+                if (!denied.contains(choice.key())) addOnce(usable, choice.display());
+            }
+            // a whole choice in allowedLicenses allows that choice, its parts on their own stay unlisted
+            entry.whole().stream().filter(n -> allowed.contains(n.key()))
+                    .forEach(n -> addOnce(usable, n.display()));
+        }
         if (usable.isEmpty()) {
             return finding(context, dep, Severity.ERROR, DENIED,
                     "Denied license: " + coords + " is licensed under " + String.join(" or ", licenses) + ".");
@@ -101,6 +131,9 @@ public final class LicenseComplianceValidator implements HygieneValidator {
      * @see <a href="https://spdx.github.io/spdx-spec/v2.3/SPDX-license-expressions/">SPDX license expressions</a>
      */
     private static List<String> choices(String name) {
+        if (name == null || name.isBlank()) {
+            return List.of();
+        }
         if (!name.contains(" OR ") || name.contains(" AND ") || name.contains(" WITH ")
                 || name.indexOf('(') >= 0 || name.indexOf(')') >= 0) {
             return List.of(name);
@@ -116,16 +149,39 @@ public final class LicenseComplianceValidator implements HygieneValidator {
     }
 
     /**
-     * The configured lists go through the same split, so a project that lists a whole expression such as
-     * "Apache-2.0 OR MIT" as one entry keeps matching the same choices.
+     * The configured lists are kept as they are written. A whole expression such as "Apache-2.0 OR MIT" as one entry
+     * therefore means that choice, not its parts, and an empty entry is skipped instead of failing the check.
      */
     private static Set<String> normalizeAll(List<String> names) {
-        return names.stream()
-                .flatMap(n -> choices(n).stream())
-                .map(n -> LicenseNames.normalize(n, null))
-                .filter(Objects::nonNull)
-                .map(LicenseComplianceValidator::lower)
-                .collect(Collectors.toSet());
+        Set<String> all = new HashSet<>();
+        for (String name : names) {
+            if (name == null || name.isBlank()) {
+                continue;
+            }
+            all.add(lower(name.strip()));
+            String normalized = LicenseNames.normalize(name, null);
+            if (normalized != null) {
+                all.add(lower(normalized));
+            }
+        }
+        return all;
+    }
+
+    // one <license> entry: the name as a whole, and the choices it offers
+    private record Declared(List<Name> whole, List<Name> parts) {}
+
+    private record Name(String display, String key) {}
+
+    private static void addOnce(List<Name> names, Name name) {
+        if (!names.contains(name)) {
+            names.add(name);
+        }
+    }
+
+    private static void addOnce(List<String> names, String name) {
+        if (!names.contains(name)) {
+            names.add(name);
+        }
     }
 
     private static String lower(String s) {
