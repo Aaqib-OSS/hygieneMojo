@@ -57,17 +57,20 @@ public final class LicenseComplianceValidator implements HygieneValidator {
         List<String> licenses = new ArrayList<>();
         for (License entry : declared.get()) {
             List<Name> whole = new ArrayList<>();
-            String normalized = LicenseNames.normalize(entry.getName(), entry.getUrl());
+            List<String> choices = choices(entry.getName());
+            // the url of a choice belongs to only one of its licenses
+            String url = choices.size() > 1 ? null : entry.getUrl();
+            String normalized = LicenseNames.normalize(entry.getName(), url);
             if (normalized != null) {
                 addOnce(whole, new Name(normalized, lower(normalized)));
-                addOnce(licenses, normalized);
+                if (choices.size() <= 1) addOnce(licenses, normalized);
             }
             if (entry.getName() != null && !entry.getName().isBlank()) {
                 addOnce(whole, new Name(entry.getName().strip(), lower(entry.getName().strip())));
             }
             List<Name> parts = new ArrayList<>();
-            for (String part : choices(entry.getName())) {
-                String name = LicenseNames.normalize(part, entry.getUrl());
+            for (String part : choices) {
+                String name = LicenseNames.normalize(part, url);
                 if (name != null) {
                     addOnce(parts, new Name(name, lower(name)));
                     addOnce(licenses, name);
