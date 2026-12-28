@@ -96,6 +96,7 @@ nav:
       - Custom rules: custom-rules.md
   - Accuracy: accuracy.md
   - Contributors: contributors.md
+  - Architecture: architecture.md
   - Decisions:
       - decisions/index.md
       - decisions/0001-no-runtime-dependencies.md
