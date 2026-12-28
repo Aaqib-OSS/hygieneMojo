@@ -78,7 +78,9 @@ HygieneMojo aims to detect these issues early and provide clear, actionable feed
 
 ## Execution Flow
 
-[FlowUpdated.excalidraw](FlowUpdated.excalidraw) shows the same flow as a drawing. Open it on [excalidraw.com](https://excalidraw.com).
+![Flowchart of one HygieneMojo run: Maven starts the check, settings are read, every built-in and custom check runs, disabled, baseline and waived findings are dropped, severities are adjusted, findings are printed and written as reports, and the build continues or fails](docs/flow.svg)
+
+The drawing is [docs/flow.excalidraw](docs/flow.excalidraw). Open it on [excalidraw.com](https://excalidraw.com) to edit it, and keep `docs/flow.svg` in sync with it after a change.
 
 ```text
 mvn hygiene:check   (or any build reaching the validate phase)
@@ -150,6 +152,7 @@ io.github.hygienelabs.hygiene
 │   ├── ValidationContext           project + configuration + facts about the Maven session
 │   └── Waiver                      one entry of hygiene-waivers.json
 ├── report
+│   ├── ExplainMojo                  the `explain` goal; lists built-in rules and reads bundled rule pages offline
 │   ├── HygieneReport               findings + summary counts
 │   ├── HygieneReportWriter         target/hygiene-report.json
 │   ├── SarifReportWriter           target/hygiene-report.sarif
@@ -274,6 +277,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-SRC-002` | SystemOutValidator (opt-in) | root | `*.java` | WARNING |
 | `HM-SRC-003` | TodoCommentValidator (opt-in) | root | source files | INFO / WARNING |
 | `HM-SRC-004` | HiddenCharacterValidator | root | source and text files | ERROR / WARNING |
+| `HM-SRC-005` | SourceSuppressionValidator (opt-in) | root | Java/Kotlin sources and comments, including tests | WARNING |
 | `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties | WARNING / INFO |
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
 | `HM-SCM-001` | ConventionalCommitValidator (opt-in) | root | `git log` | WARNING / INFO |
@@ -607,7 +611,7 @@ Every parameter has a `hygiene.*` property, so it can be set in the pom or on th
 
 * Java 17 baseline (`maven.compiler.release=17`), Maven 3.6.3+ to use the plugin. The Maven wrapper (`mvnw`) has the Maven version that builds it, with a checksum.
 * CI (`.github/workflows/ci.yml`) runs on every pull request and on `main`. It runs `mvn clean verify` on JDK 17, 21 and 25, and on Windows, the integration builds with Maven 3.6.3, the self-check with license validation, an informational vulnerability check, a release build without signing that has to give the same jars and SBOM twice, the fuzz tests, a commit message check, a check of the changelog entry, a check of the spelling, the links and the website, a security check of the workflows with zizmor (`.github/zizmor.yml` has the exceptions and their reasons) and a dependency review. The SARIF report goes to Code Scanning. `CI passed` sums up all jobs, so it is the only one the branch ruleset needs to require.
-* `mvn verify` fails when line coverage drops below 90%.
+* `mvn verify` fails when line coverage drops below 95% or branch coverage below 88%.
 * CodeQL (`.github/workflows/codeql.yml`) scans the Java code and the workflows. Dependabot opens weekly update PRs for Maven dependencies and GitHub Actions.
 * **Real projects** (`.github/workflows/real-projects.yml`) runs the plugin before and after a change on the projects in `.github/real-projects.txt` and shows the difference in the job summary. It also warns when the plugin got much slower. After the merge, the helper bot tells the contributor what their change does there. Started by hand, it compares `main` with the last release.
 * Small bots: `claim.yml` assigns an issue to whoever comments `take`, up to three per person (issues with a merged pull request by that person no longer count), and explains that to people who ask in a sentence, `pull-requests.yml` labels pull requests by the type in their title and runs the helper bot (`.github/scripts/helper-bot.py`), which keeps one comment on each pull request of a contributor that says what happens next, `waiting.yml` reminds authors who have to answer (`waiting.py`), and `scorecard.yml` rates how well the repository is protected. None of them runs code from a pull request.
