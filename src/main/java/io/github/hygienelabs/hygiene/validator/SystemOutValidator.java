@@ -16,9 +16,10 @@ public class SystemOutValidator implements HygieneValidator{
 
     private static final Set<String> SCANNED_EXTENSIONS = Set.of(".java");
 
-    // require the call parens so the names inside string literals don't count
+    // a call needs its opening parenthesis, a method reference its ::
     private static final Pattern CONSOLE_CALL = Pattern.compile(
-            "System\\s*\\.\\s*(out|err)\\s*\\.\\s*(print|println|printf|format)\\s*\\("
+            "System\\s*\\.\\s*(out|err)\\s*(?:\\.\\s*(?:print|println|printf|format|append|write)\\s*\\("
+                    + "|::\\s*(?:print|println|printf|format|append|write)\\b)"
                     + "|\\.\\s*printStackTrace\\s*\\(\\s*\\)");
 
     @Override
@@ -75,7 +76,7 @@ public class SystemOutValidator implements HygieneValidator{
 
     private enum State { CODE, BLOCK_COMMENT, TEXT_BLOCK }
 
-    // copies the line without its comments and returns the state for the next line
+    // copies the line without its comments and literals, and returns the state for the next line
     private static State appendCode(String line, State state, StringBuilder code) {
         int i = 0;
         while (i < line.length()) {
@@ -90,21 +91,18 @@ public class SystemOutValidator implements HygieneValidator{
                 }
             } else if (line.startsWith("\"\"\"", i)) {
                 state = state == State.TEXT_BLOCK ? State.CODE : State.TEXT_BLOCK;
-                code.append("\"\"\"");
+                code.append(' ');
                 i += 3;
             } else if (state == State.TEXT_BLOCK) {
-                int end = Math.min(i + (c == '\\' ? 2 : 1), line.length());
-                code.append(line, i, end);
-                i = end;
+                i += c == '\\' ? 2 : 1;
             } else if (line.startsWith("//", i)) {
                 break;
             } else if (line.startsWith("/*", i)) {
                 state = State.BLOCK_COMMENT;
                 i += 2;
             } else if (c == '"' || c == '\'') {
-                int end = endOfLiteral(line, i);
-                code.append(line, i, end);
-                i = end;
+                code.append(' ');
+                i = endOfLiteral(line, i);
             } else {
                 code.append(c);
                 i++;
