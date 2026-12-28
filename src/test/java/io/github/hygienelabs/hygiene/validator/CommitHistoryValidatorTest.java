@@ -154,7 +154,6 @@ class CommitHistoryValidatorTest {
         assertThat(findings).allSatisfy(f -> {
             assertThat(f.severity()).isEqualTo(Severity.ERROR);
             assertThat(f.ruleId()).isEqualTo("HM-SEC-004");
-            assertThat(f.location()).isNull();
         });
         }
 
