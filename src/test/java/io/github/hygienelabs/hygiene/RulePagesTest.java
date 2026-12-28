@@ -44,7 +44,7 @@ class RulePagesTest {
             Pattern.MULTILINE | Pattern.DOTALL);
     private static final Pattern COMMIT_MESSAGES = Pattern.compile(
             "^Commit messages:\n\n```text\n(.*?)^```$", Pattern.MULTILINE | Pattern.DOTALL);
-    private static final Pattern SETTING = Pattern.compile("turn it on with `-Dhygiene\\.(\\w+)=true`");
+    private static final Pattern SETTING = Pattern.compile("turn it on with `-Dhygiene\\.(\\w+)=([^`]+)`");
     private static final Pattern CHARACTER = Pattern.compile("&#x([0-9A-F]+);");
 
     private static final int ON_MAIN = 0;
@@ -125,7 +125,15 @@ class RulePagesTest {
         MavenProject project = project();
         HygieneMojo mojo = TestMojo.create(project, root);
         TestMojo.set(mojo, "failOnError", false);
-        for (Matcher setting = SETTING.matcher(page); setting.find(); ) TestMojo.set(mojo, setting.group(1), true);
+        for (Matcher setting = SETTING.matcher(page); setting.find(); ) {
+            String configured = setting.group(2);
+            Object value = switch (configured) {
+                case "true" -> Boolean.TRUE;
+                case "false" -> Boolean.FALSE;
+                default -> Integer.valueOf(configured);
+            };
+            TestMojo.set(mojo, setting.group(1), value);
+        }
         mojo.execute();
 
         List<String> severities = new ArrayList<>();
