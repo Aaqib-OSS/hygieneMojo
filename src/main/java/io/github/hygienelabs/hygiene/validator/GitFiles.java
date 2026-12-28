@@ -3,6 +3,7 @@ package io.github.hygienelabs.hygiene.validator;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,6 +31,35 @@ record GitFiles(Set<String> tracked, Set<String> untracked, Set<String> ignored)
         } catch (IOException e) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * @return a message for a git that could not answer, null when git works or when the folder is simply not a
+     * repository. A project without git is normal, a git that refuses the folder is not.
+     */
+    static String problem(File directory) {
+        try {
+            return message(directory, Commands.gitError(directory, "ls-files", "-z"));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    static String message(File directory, String error) {
+        if (error == null || error.isEmpty()) return null;
+        String lower = error.toLowerCase(Locale.ROOT);
+        if (lower.contains("not a git repository")) return null;
+        if (lower.contains("dubious ownership")) {
+            return "git refused to read " + directory + ", because the folder belongs to another user."
+                    + " Run 'git config --global --add safe.directory " + directory + "'"
+                    + ", or run the build as the owner of the folder.";
+        }
+        String firstLine = error.lines().findFirst().orElse(error);
+        return "git could not list the files of " + directory + ", so what is committed to it is unknown: "
+                + firstLine;
     }
 
     private static Set<String> paths(String output) {
