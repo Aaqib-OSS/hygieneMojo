@@ -13,6 +13,7 @@ import org.apache.maven.model.Profile;
 import org.apache.maven.project.MavenProject;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
@@ -48,9 +49,18 @@ final class DeclaredVersions {
 
         Build build = project.getModel().getBuild();
         if (build != null) {
+            // a plugin dependency can be declared in plugin management and merged into the build plugin,
+            // so the same coordinates must not be reported twice
+            Set<String> pluginDependencies = new HashSet<>();
             for (Plugin plugin : build.getPlugins()) {
-                result.add(new Declared("plugin", plugin.getGroupId(), plugin.getArtifactId(),
-                        plugin.getVersion(), true, PomLocations.of(context, plugin, "version")));
+                addPlugin(result, pluginDependencies, context, project, plugin, true);
+            }
+            // what is left in plugin management has no effect until a plugin uses it
+            Build rawBuild = raw.getBuild();
+            if (rawBuild != null && rawBuild.getPluginManagement() != null) {
+                for (Plugin plugin : rawBuild.getPluginManagement().getPlugins()) {
+                    addPlugin(result, pluginDependencies, context, project, plugin, false);
+                }
             }
             for (Extension extension : build.getExtensions()) {
                 result.add(new Declared("build extension", extension.getGroupId(), extension.getArtifactId(),
@@ -73,6 +83,29 @@ final class DeclaredVersions {
 
         result.removeIf(d -> d.version() == null || isSibling(context, d.groupId(), d.artifactId(), d.version()));
         return result;
+    }
+
+    private static void addPlugin(List<Declared> result, Set<String> pluginDependencies,
+                                  ValidationContext context, MavenProject project, Plugin plugin,
+            boolean used) {
+        Declared pluginDeclared = new Declared("plugin", PomModels.interpolate(project, plugin.getGroupId()),
+                PomModels.interpolate(project, plugin.getArtifactId()),
+                PomModels.interpolate(project, plugin.getVersion()), used,
+                PomLocations.of(context, plugin, "version"));
+        if (pluginDependencies.add("plugin:" + pluginDeclared.coordinates())) {
+            result.add(pluginDeclared);
+        }
+        // the dependencies inside a plugin run during the build too
+        for (Dependency dep : plugin.getDependencies()) {
+            Declared declared = new Declared("plugin dependency",
+                    PomModels.interpolate(project, dep.getGroupId()),
+                    PomModels.interpolate(project, dep.getArtifactId()),
+                    PomModels.interpolate(project, dep.getVersion()), used,
+                    PomLocations.of(context, dep, "version"));
+            if (pluginDependencies.add(declared.coordinates())) {
+                result.add(declared);
+            }
+        }
     }
 
     // maven leaves these out of the effective model
