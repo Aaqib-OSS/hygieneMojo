@@ -12,7 +12,7 @@ class SecretPatternsTest {
         assertEquals("AWS access key ID", SecretPatterns.match("App.java",
                 "// old key: AKIAZZZZZZZZZZZZZZZZ", "", false));
         assertEquals("GitHub token", SecretPatterns.match("app.yml",
-                "# ghp_" + "A".repeat(36), "", false));
+                "# ghp_Ab3dEf6hJk1mNp4qRs7tUv9xYz2cFg5jLm8Q", "", false));
     }
 
     @Test
