@@ -326,7 +326,7 @@ Validators that walk the tree share `ValidatorFileUtils`:
 
 ```text
 line
-  |-- comment (//, #, *, <!--)?          --> skip
+  |-- comment (//, #, *, <!--)?          --> known provider tokens only (the word Bearer alone is ignored)
   |-- token of a known provider?         --> ERROR HM-SEC-001, next line
   |-- bundled script (line > 500 chars)? --> skip the rest
   |-- PEM private key?                   --> ERROR HM-SEC-001, next line
