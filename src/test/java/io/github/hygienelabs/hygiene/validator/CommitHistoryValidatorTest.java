@@ -140,17 +140,17 @@ class CommitHistoryValidatorTest {
     @Test
         void sensitiveFilesAddedAndRemovedAreReported() throws Exception {
         commit("server.pem", "x");
-        commit("server.key", "x");
+        commit("keys.properties", SECRET);
         commit("id_rsa", "x");
         commit("app.p12", "x");
         commit(".env", "x=1");
-        TestGit.git(root, "rm", "-q", "server.pem", "server.key", "id_rsa", "app.p12", ".env");
+        TestGit.git(root, "rm", "-q", "server.pem", "keys.properties", "id_rsa", "app.p12", ".env");
         commit("app.properties", "x=1");
 
         List<Finding> findings = run();
         assertThat(findings).hasSize(5);
         assertThat(findings.toString())
-                .contains("server.pem", "server.key", "id_rsa", "app.p12", ".env");
+                .contains("server.pem", "keys.properties", "id_rsa", "app.p12", ".env");
         assertThat(findings).allSatisfy(f -> {
             assertThat(f.severity()).isEqualTo(Severity.ERROR);
             assertThat(f.ruleId()).isEqualTo("HM-SEC-004");
