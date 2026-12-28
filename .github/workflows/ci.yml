@@ -92,6 +92,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the comparison of the compiled code needs the commit before
+          fetch-depth: 2
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -110,6 +112,20 @@ jobs:
           mvn -B -ntp clean install -DskipTests -Dinvoker.skip=true
           VERSION=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      # tells a reviewer whether the change is only comments or formatting. the merge commit has main as its first parent
+      - name: Compare the compiled code
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          mvn -B -ntp compile "io.github.hygienelabs:hygiene-maven-plugin:${VERSION}:compare" \
+            -Dhygiene.baselineBranch=HEAD^1 | tee compare.log
+          {
+            echo '### Compiled code'
+            echo '```text'
+            sed -nE 's/^\[(INFO|WARNING)\] //p' compare.log | sed -n '/^HygieneMojo: /,/^BUILD/{/^-*$/d;/^BUILD/d;p;}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # run the plugin that was just built against this repo, with the action that others use
       - name: Self-check
