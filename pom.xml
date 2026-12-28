@@ -187,6 +187,36 @@
                     </execution>
                 </executions>
             </plugin>
+            <!-- the format of the java code. a build on your computer repairs it, the ci only checks it -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>3.12.0</version>
+                <configuration>
+                    <java>
+                        <includes>
+                            <include>src/*/java/**/*.java</include>
+                        </includes>
+                        <eclipse>
+                            <!-- another version can format differently, so it only changes on purpose -->
+                            <version>4.41</version>
+                            <file>.mvn/eclipse-formatter.xml</file>
+                        </eclipse>
+                        <importOrder>
+                            <order>,javax|java,\#</order>
+                        </importOrder>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>format</id>
+                        <phase>process-sources</phase>
+                        <goals>
+                            <goal>apply</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-invoker-plugin</artifactId>
@@ -225,6 +255,18 @@
         </plugins>
     </build>
     <profiles>
+        <!-- in the ci a wrong format has to fail in its own job, instead of being repaired without a word -->
+        <profile>
+            <id>ci</id>
+            <activation>
+                <property>
+                    <name>env.CI</name>
+                </property>
+            </activation>
+            <properties>
+                <spotless.apply.skip>true</spotless.apply.skip>
+            </properties>
+        </profile>
         <!-- throws random input at the parsers, see CONTRIBUTING.md -->
         <profile>
             <id>fuzz</id>
