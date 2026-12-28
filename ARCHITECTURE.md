@@ -271,7 +271,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-SRC-002` | SystemOutValidator (opt-in) | root | `*.java` | WARNING |
 | `HM-SRC-003` | TodoCommentValidator (opt-in) | root | source files | INFO / WARNING |
 | `HM-SRC-004` | HiddenCharacterValidator | root | source and text files | ERROR / WARNING |
-| `HM-SRC-005` | SourceSuppressionValidator | root | Java/Kotlin sources and comments, including tests | WARNING |
+| `HM-SRC-005` | SourceSuppressionValidator (opt-in) | root | Java/Kotlin sources and comments, including tests | WARNING |
 | `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties | WARNING / INFO |
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
 | `HM-SCM-001` | ConventionalCommitValidator (opt-in) | root | `git log` | WARNING / INFO |

@@ -78,12 +78,12 @@ public class HygieneMojo extends AbstractMojo {
     // the findings of these depend on nothing but the line they point at. a pom finding can be caused
     // by a change somewhere else, a property for example, so those count for the whole file
     private static final Set<String> LINE_RULES = Set.of(
-            "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004", "HM-SRC-005");
+            "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004");
 
     // a vulnerability can be published against a pom nobody touched, HM-SRC-003 summarizes the whole project,
     // and the others compare with the branch themselves
     private static final Set<String> NOT_BASELINED = Set.of(
-            "HM-VLN-001", "HM-SEC-004", "HM-SRC-003", "HM-DB-001", "HM-DB-002", "HM-DB-003");
+            "HM-VLN-001", "HM-SEC-004", "HM-SRC-003", "HM-DB-001", "HM-DB-002", "HM-DB-003", "HM-SRC-005");
 
     private static final String SKIPPED_CHECKS_WARNED = "hygiene.repositoryChecksSkippedWarned";
     private static final String DEFAULT_PLUGIN_KEY = "io.github.hygienelabs:hygiene-maven-plugin";

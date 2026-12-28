@@ -30,7 +30,9 @@ public final class SourceSuppressionValidator implements HygieneValidator {
 
     // Preserve line breaks while masking comments and literals before looking for annotations.
     private static final Pattern NON_CODE = Pattern.compile(
-            "(?s)/\\*.*?\\*/|//[^\\r\\n]*|\\\"\\\"\\\".*?\\\"\\\"\\\"|\\\"(?:\\\\.|[^\\\"\\\\])*\\\"|'(?:\\\\.|[^'\\\\])*'");
+            "(?s)/\\*.*?\\*/|//[^\\r\\n]*"
+                    + "|\"\"\"(?:\\\\.|(?!\"\"\")[^\\\\])*+\"\"\""
+                    + "|\"(?:\\\\.|[^\"\\\\])*+\"|'(?:\\\\.|[^'\\\\])*+'");
 
     @Override
     public ValidationScope scope() {

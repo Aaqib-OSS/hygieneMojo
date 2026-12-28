@@ -111,6 +111,28 @@ class SourceSuppressionValidatorTest {
     }
 
     @Test
+    void longTextBlocksAndEscapedTripleQuotesDoNotOverflowOrCountContents() throws Exception {
+        String longText = "x".repeat(10_000) + "\\\"\"\" @SuppressWarnings(\"fake\")";
+        write(root, "src/main/java/shop/Order.java", String.join("\n",
+                "package shop;",
+                "class Order {",
+                "    String description = \"\"\"",
+                "        " + longText,
+                "        \"\"\";",
+                "    @SuppressWarnings(\"unchecked\")",
+                "    void convert() {}",
+                "}") + "\n");
+
+        HygieneConfiguration cfg = new HygieneConfiguration();
+        cfg.setSuppressWarningsLimit(0);
+
+        assertThat(validator.validate(context(root, cfg))).singleElement().satisfies(f -> {
+            assertThat(f.message()).contains("1 @SuppressWarnings annotation found (limit: 0)");
+            assertThat(f.location()).isEqualTo(FindingLocation.at("src/main/java/shop/Order.java", 6));
+        });
+    }
+
+    @Test
     void baselineCountsOnlyNewMarkers() throws Exception {
         write(root, "src/main/java/shop/Existing.java", String.join("\n",
                 "package shop;",
