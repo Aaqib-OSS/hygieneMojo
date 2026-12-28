@@ -9,6 +9,7 @@ import io.github.hygienelabs.hygiene.model.Severity;
 import io.github.hygienelabs.hygiene.model.ValidationContext;
 import io.github.hygienelabs.hygiene.model.Waiver;
 import io.github.hygienelabs.hygiene.report.HygieneReport;
+import io.github.hygienelabs.hygiene.report.GithubStepSummaryWriter;
 import io.github.hygienelabs.hygiene.report.HygieneReportWriter;
 import io.github.hygienelabs.hygiene.report.ReactorFindings;
 import io.github.hygienelabs.hygiene.report.SarifReportWriter;
@@ -123,6 +124,10 @@ public class HygieneMojo extends AbstractMojo {
 
     @Parameter(property = "hygiene.generateSarif", defaultValue = "true")
     private boolean generateSarif;
+
+    /** Append the findings to the GitHub Actions job summary. */
+    @Parameter(property = "hygiene.githubStepSummary", defaultValue = "false")
+    private boolean githubStepSummary;
 
     @Parameter(property = "hygiene.todoThreshold", defaultValue = "20")
     private int todoThreshold;
@@ -265,8 +270,23 @@ public class HygieneMojo extends AbstractMojo {
         if (generateSarif) {
             writeSarif(allFindings);
         }
+        if (githubStepSummary) {
+            writeGithubStepSummary(allFindings);
+        }
 
         enforcePolicy(allFindings);
+    }
+
+    private void writeGithubStepSummary(java.util.List<Finding> findings) {
+        String summary = System.getenv("GITHUB_STEP_SUMMARY");
+        if (summary == null || summary.isBlank()) {
+            return;
+        }
+        try {
+            GithubStepSummaryWriter.append(java.nio.file.Path.of(summary), findings);
+        } catch (java.io.IOException e) {
+            getLog().warn("HygieneMojo: could not write the GitHub Actions job summary: " + e.getMessage());
+        }
     }
 
     private void writeSarif(List<Finding> findings) {
