@@ -20,7 +20,7 @@ HygieneMojo is an open-source Maven plugin that statically analyzes the reposito
 
 **[Website](https://hygienelabs.github.io/hygieneMojo/)** · [Quick start](#quick-start) · [Rules](docs/rules.md) · [Configuration](docs/configuration.md) · [Contributing](#contributing) · [AI policy](#ai-policy)
 
-[![Files fly through a glowing gate. Two of them are stopped, a hidden AI instruction and a leaked password. After the fix, they pass](docs/images/demo.svg)](https://hygienelabs.github.io/hygieneMojo/)
+[![Files fly through a glowing gate. Three of them are stopped: a prompt injection, an API key in .mcp.json and an MCP server without a fixed version. After the fix, they pass](docs/images/demo.svg)](https://hygienelabs.github.io/hygieneMojo/)
 
 ## Features
 
