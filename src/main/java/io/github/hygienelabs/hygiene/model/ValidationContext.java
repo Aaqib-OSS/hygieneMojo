@@ -51,11 +51,6 @@ public final class ValidationContext {
         return localRepositoryDir;
     }
 
-    // every project of the build, the modules included
-    public List<MavenProject> getReactorProjects() {
-        return reactorProjects;
-    }
-
     public boolean isReactorModule(Dependency dep) {
         return isReactorModule(dep.getGroupId(), dep.getArtifactId(), dep.getVersion());
     }
@@ -64,6 +59,11 @@ public final class ValidationContext {
         return reactorProjects.stream().anyMatch(p -> p.getGroupId().equals(groupId)
                 && p.getArtifactId().equals(artifactId)
                 && p.getVersion().equals(version));
+    }
+
+    // every project of the current build, empty outside a reactor
+    public List<MavenProject> getReactorProjects() {
+        return reactorProjects;
     }
 
     public boolean isOffline() {
