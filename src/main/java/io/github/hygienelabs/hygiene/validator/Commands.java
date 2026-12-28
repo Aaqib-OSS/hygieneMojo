@@ -44,6 +44,8 @@ final class Commands {
         // Rediscover the worktree from dir, but keep the index selected by a commit hook.
         builder.environment().remove("GIT_DIR");
         builder.environment().remove("GIT_WORK_TREE");
+        // git translates its own messages, and the checks below read them, so ask for English
+        builder.environment().put("LC_ALL", "C");
         builder.command().addAll(args);
         return builder;
     }
