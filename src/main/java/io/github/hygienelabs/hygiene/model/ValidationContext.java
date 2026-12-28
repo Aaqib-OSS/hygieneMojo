@@ -126,12 +126,12 @@ public final class ValidationContext {
     }
 
     /**
-         * Whether Maven runs offline, with -o. A rule that would need the
-              * network should skip its check then.
-                   *
-                        * @return true when Maven is offline
-                             */
-  public boolean isOffline() {
+     * Whether Maven runs offline, with {@code -o}. A rule that would need the
+     * network should skip its check then.
+     *
+     * @return {@code true} when Maven is offline
+     */
+    public boolean isOffline() {
         return offline;
     }
 
