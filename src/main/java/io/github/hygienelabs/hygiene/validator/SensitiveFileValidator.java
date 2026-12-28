@@ -135,6 +135,18 @@ public final class SensitiveFileValidator implements HygieneValidator {
         return !isPublicCertificateOnly(entry, userExtensions);
     }
 
+    /**
+     * Whether a path is sensitive by name alone, without reading the file. Used for files that
+     * only exist in commit history, where there is no content left to inspect.
+     */
+    static boolean isSensitiveFile(String path, HygieneConfiguration cfg) {
+        Set<String> sensitiveFilenames = HygieneConfiguration.merge(
+                DEFAULT_SENSITIVE_FILENAMES, lower(cfg.getAdditionalSensitiveFilenames()));
+        Set<String> sensitiveExtensions = HygieneConfiguration.merge(
+                DEFAULT_SENSITIVE_EXTENSIONS, lower(cfg.getAdditionalSensitiveExtensions()));
+        return isSensitive(ValidatorFileUtils.fileName(path), sensitiveFilenames, sensitiveExtensions);
+    }
+
     private static boolean isSensitive(String fileName,
                                        Set<String> filenames, Set<String> extensions) {
         String name = fileName.toLowerCase(Locale.ROOT);
