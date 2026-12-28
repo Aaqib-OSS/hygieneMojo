@@ -78,7 +78,9 @@ HygieneMojo aims to detect these issues early and provide clear, actionable feed
 
 ## Execution Flow
 
-[FlowUpdated.excalidraw](FlowUpdated.excalidraw) shows the same flow as a drawing. Open it on [excalidraw.com](https://excalidraw.com).
+![Flowchart of one HygieneMojo run: Maven starts the check, settings are read, every built-in and custom check runs, disabled, baseline and waived findings are dropped, severities are adjusted, findings are printed and written as reports, and the build continues or fails](docs/flow.svg)
+
+The drawing is [docs/flow.excalidraw](docs/flow.excalidraw). Open it on [excalidraw.com](https://excalidraw.com) to edit it, and keep `docs/flow.svg` in sync with it after a change.
 
 ```text
 mvn hygiene:check   (or any build reaching the validate phase)
@@ -161,7 +163,7 @@ io.github.hygienelabs.hygiene
 └── validator
     ├── HygieneValidator            the validator contract
     ├── ValidationScope             ROOT_ONLY or PER_MODULE
-    ├── *Validator                  one class per policy concern (21)
+    ├── *Validator                  one class per policy concern (23)
     ├── ValidatorFileUtils          directory skipping, file reading, relative paths
     ├── RepositoryFiles             the files that are, or would be, committed
     ├── PomModels                   access to the raw (pre-inheritance) pom
@@ -257,6 +259,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-GOV-003` | GitignoreValidator | root | `.gitignore` | WARNING / INFO |
 | `HM-GOV-004` | SbomExistenceValidator (missing, opt-in) | root | `target/` | WARNING |
 | `HM-GOV-005` | SbomExistenceValidator (empty, opt-in) | root | `target/` | WARNING |
+| `HM-GOV-006` | ReadmeVersionValidator | root | `README.md` + `git tag` | WARNING |
 | `HM-DEP-001` | SnapshotDependencyValidator | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-002` | DependencyVersionPinningValidator (ranges, `LATEST`, `RELEASE`) | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-003` | DependencyVersionPinningValidator (test scope) | module | effective model | WARNING |
@@ -270,6 +273,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-SRC-002` | SystemOutValidator (opt-in) | root | `*.java` | WARNING |
 | `HM-SRC-003` | TodoCommentValidator (opt-in) | root | source files | INFO / WARNING |
 | `HM-SRC-004` | HiddenCharacterValidator | root | source and text files | ERROR / WARNING |
+| `HM-SRC-005` | SourceSuppressionValidator (opt-in) | root | Java/Kotlin sources and comments, including tests | WARNING |
 | `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties | WARNING / INFO |
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
 | `HM-SCM-001` | ConventionalCommitValidator (opt-in) | root | `git log` | WARNING / INFO |
@@ -441,7 +445,7 @@ In a reactor build the mojo runs once per module. Repository-wide checks scan th
 
 Each validator therefore declares a `ValidationScope`:
 
-* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, AI agent, commit, history, migration and SBOM validators.
+* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, AI agent, commit, history, migration, SBOM and README version validators.
 * `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities.
 
 ```text
