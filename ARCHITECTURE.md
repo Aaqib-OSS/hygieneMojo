@@ -152,6 +152,7 @@ io.github.hygienelabs.hygiene
 │   ├── ValidationContext           project + configuration + facts about the Maven session
 │   └── Waiver                      one entry of hygiene-waivers.json
 ├── report
+│   ├── ExplainMojo                  the `explain` goal; lists built-in rules and reads bundled rule pages offline
 │   ├── HygieneReport               findings + summary counts
 │   ├── HygieneReportWriter         target/hygiene-report.json
 │   ├── SarifReportWriter           target/hygiene-report.sarif
