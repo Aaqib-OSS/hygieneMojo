@@ -235,6 +235,9 @@ public class HygieneMojo extends AbstractMojo {
 
         ValidationContext context = buildContext();
         List<Waiver> waivers = readWaivers();
+        if (context.isExecutionRoot()) {
+            warnAboutUnknownWaiverRules(waivers);
+        }
         if (session != null) {
             warnWhenRepositoryChecksAreSkipped(session.getProjects(),
                     mojoExecution != null && mojoExecution.getSource() == MojoExecution.Source.CLI);
@@ -563,6 +566,22 @@ public class HygieneMojo extends AbstractMojo {
         return loc.hasRegion() && LINE_RULES.contains(f.ruleId())
                 ? changed.contains(file, loc.startLine(), loc.endLine())
                 : changed.contains(file);
+    }
+
+    // a waiver for a rule that does not exist hides nothing, so it is a warning and not a failure. A custom rule has
+    // an id of its own, which this plugin does not know, so only the built-in prefix is checked. Once per build.
+    List<String> warnAboutUnknownWaiverRules(List<Waiver> waivers) {
+        List<String> unknown = new ArrayList<>();
+        for (Waiver waiver : waivers) {
+            String id = waiver.ruleId();
+            if (id == null || !id.startsWith("HM-")) continue;
+            if (SarifReportWriter.isBuiltInRule(id.toUpperCase(Locale.ROOT))) continue;
+            if (unknown.stream().noneMatch(id::equalsIgnoreCase)) unknown.add(id);
+        }
+        for (String id : unknown) {
+            getLog().warn("HygieneMojo: a waiver names '" + id + "', there is no such rule");
+        }
+        return unknown;
     }
 
     List<Finding> applyWaivers(List<Finding> findings, List<Waiver> waivers, LocalDate today) {
