@@ -199,7 +199,10 @@ final class SecretPatterns {
     // path is relative to the project, with / between folders
     static String match(String path, String line, String nextLine, boolean inTextBlock) {
         String fileName = ValidatorFileUtils.fileName(path);
-        if (isComment(fileName, line.trim()) || ANT_REPLACE.matcher(line).find()) return null;
+        if (ANT_REPLACE.matcher(line).find()) return null;
+        // a token in a comment is as public as any other, but a password assignment
+        // in a comment is mostly an explanation, so only known providers are searched
+        if (isComment(fileName, line.trim())) return matchToken(line);
         if (isMakefile(fileName) && MAKE_RULE.matcher(line).matches()) return null;
         boolean batch = ValidatorFileUtils.hasExtension(fileName, BATCH_EXTENSIONS);
         if (batch && BATCH_PROMPT.matcher(line.trim()).lookingAt()) return null;
