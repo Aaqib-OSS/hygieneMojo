@@ -4,7 +4,10 @@ import io.github.hygienelabs.hygiene.model.Finding;
 import io.github.hygienelabs.hygiene.model.FindingLocation;
 import io.github.hygienelabs.hygiene.model.Severity;
 import io.github.hygienelabs.hygiene.model.ValidationContext;
+import org.apache.maven.model.Build;
 import org.apache.maven.model.Dependency;
+import org.apache.maven.model.Plugin;
+import org.apache.maven.model.PluginManagement;
 import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -106,6 +109,51 @@ class SnapshotDependencyValidatorTest {
     @Test
     void nullVersionDoesNotCrash() {
         assertThat(run(dependency("com.example", "managed", null))).isEmpty();
+    }
+
+    @Test
+    void snapshotInPluginDependencyIsReported() {
+        MavenProject project = project(root);
+        Build build = new Build();
+        build.addPlugin(pluginWithDependency(dependency("com.example", "lib", "1.0-SNAPSHOT")));
+        project.getModel().setBuild(build);
+        assertThat(validator.validate(context(project))).singleElement()
+                .satisfies(f -> {
+                    assertThat(f.severity()).isEqualTo(Severity.ERROR);
+                    assertThat(f.message()).contains(
+                            "SNAPSHOT plugin dependency detected: com.example:lib:1.0-SNAPSHOT — SNAPSHOT versions produce non-reproducible builds.");
+                });
+    }
+
+    @Test
+    void snapshotInPluginManagementDependencyIsReported() {
+        MavenProject project = project(root);
+        Build build = new Build();
+        PluginManagement management = new PluginManagement();
+        management.addPlugin(pluginWithDependency(dependency("com.example", "lib", "1.0-SNAPSHOT")));
+        build.setPluginManagement(management);
+        project.getModel().setBuild(build);
+        assertThat(validator.validate(context(project)))
+                .extracting(Finding::message)
+                .contains("SNAPSHOT plugin dependency detected: com.example:lib:1.0-SNAPSHOT — SNAPSHOT versions produce non-reproducible builds.");
+    }
+
+    @Test
+    void releaseVersionInPluginDependencyIsNotReported() {
+        MavenProject project = project(root);
+        Build build = new Build();
+        build.addPlugin(pluginWithDependency(dependency("com.example", "lib", "1.0")));
+        project.getModel().setBuild(build);
+        assertThat(validator.validate(context(project))).isEmpty();
+    }
+
+    private static Plugin pluginWithDependency(Dependency dependency) {
+        Plugin plugin = new Plugin();
+        plugin.setGroupId("org.apache.maven.plugins");
+        plugin.setArtifactId("maven-surefire-plugin");
+        plugin.setVersion("3.2.5");
+        plugin.addDependency(dependency);
+        return plugin;
     }
 
     @Test
