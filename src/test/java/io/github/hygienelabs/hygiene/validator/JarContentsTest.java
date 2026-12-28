@@ -4,6 +4,7 @@ import io.github.hygienelabs.hygiene.validator.JarContents.Library;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.ByteArrayOutputStream;
@@ -134,6 +135,25 @@ class JarContentsTest {
         executable.writeBytes(library("com.example", "parser", "1.4.0"));
 
         assertThat(libraries(executable.toByteArray())).containsExactly(new Library("com.example:parser", "1.4.0", null));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "BOOT-INF/lib/parser-1.4.0.jar             | 1.4.0          | true",
+            "parser.war                                | 1.4.0          | true",
+            "lib/parser-1.4.0-linux-x86_64.jar         | 1.4.0          | true",
+            "lib/parser-1.4-20261226.101112-3.jar      | 1.4-SNAPSHOT   | true",
+            "lib/parser-RELEASE7.jar                   | RELEASE7       | true",
+            "lib/com.example-parser-1.4.0.jar          | 1.4.0          | true",
+            "lib/com.example.parser-1.4.0.jar          | 1.4.0          | true",
+            "lib/parser-1.4.0.jar                      |                | true",
+            "lib/parser-client-1.4.0.jar               | 1.4.0          | false",
+            "lib/my-parser-1.4.0.jar                   | 1.4.0          | false",
+            "lib/client-1.4.0.jar                      | 1.4.0          | false",
+            "                                          | 1.4.0          | false"
+    })
+    void knowsWhetherALibraryIsTheJarItself(String inside, String version, boolean expected) {
+        assertThat(new Library("com.example:parser", version, inside).isTheJarItself()).isEqualTo(expected);
     }
 
     @Test

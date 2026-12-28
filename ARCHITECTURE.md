@@ -164,7 +164,7 @@ io.github.hygienelabs.hygiene
 └── validator
     ├── HygieneValidator            the validator contract
     ├── ValidationScope             ROOT_ONLY or PER_MODULE
-    ├── *Validator                  one class per policy concern (23)
+    ├── *Validator                  one class per policy concern (24)
     ├── ValidatorFileUtils          directory skipping, file reading, relative paths
     ├── RepositoryFiles             the files that are, or would be, committed
     ├── PomModels                   access to the raw (pre-inheritance) pom
@@ -401,7 +401,7 @@ Several `<license>` entries mean the user may choose one. Denied licenses are re
 
 ## SBOM and Finished Jar
 
-An SBOM is made from the dependencies that Maven resolved. `SbomContentValidator` compares it with what was really packed. `JarContents` finds the `META-INF/maven/<group>/<artifact>/pom.properties` of each library, in the jar and in the jars inside it. They stay there when the Shade plugin unpacks a library, even if it renames the packages. Class names would find more, but they can't tell the version.
+An SBOM is made from the dependencies that Maven resolved. `SbomContentValidator` compares it with what was really packed. `JarContents` finds the `META-INF/maven/<group>/<artifact>/pom.properties` of each library, in the jar and in the jars inside it. They stay there when the Shade plugin unpacks a library, even if it renames the packages. Class names would find more, but they can't tell the version. A library that is packed inside somebody else's jar is only an INFO, because the user can't take it out. The name of the file tells whether a library is the jar itself or was packed into it.
 
 The jar comes from the project's artifact and the attached ones, so a jar with a classifier counts too. When the goal runs alone, Maven doesn't know them, and `target/<finalName>.jar` is used. Findings have no location, because both files are generated.
 

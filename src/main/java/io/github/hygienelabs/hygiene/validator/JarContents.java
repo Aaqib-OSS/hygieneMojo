@@ -27,7 +27,19 @@ final class JarContents {
     private static final Pattern ARCHIVE = Pattern.compile("(?i).*\\.[jw]ar");
 
     // name is group:artifact. version is null when it isn't known, inside when the library is in the jar itself
-    record Library(String name, String version, String inside) {}
+    record Library(String name, String version, String inside) {
+
+        // true for parser in lib/parser-1.4.0.jar, false for a library that was packed into that jar.
+        // some tools put the group in front of the file name
+        boolean isTheJarItself() {
+            if (inside == null) return false;
+            String file = inside.substring(inside.lastIndexOf('/') + 1, inside.lastIndexOf('.'));
+            String group = name.substring(0, name.indexOf(':'));
+            String artifact = name.substring(name.indexOf(':') + 1);
+            return file.matches("(" + Pattern.quote(group) + "[-.])?" + Pattern.quote(artifact)
+                    + "(-(\\d|" + Pattern.quote(String.valueOf(version)) + ").*)?");
+        }
+    }
 
     private JarContents() {}
 

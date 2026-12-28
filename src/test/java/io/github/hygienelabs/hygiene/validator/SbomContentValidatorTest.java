@@ -26,6 +26,7 @@ import static io.github.hygienelabs.hygiene.validator.JarContentsTest.jar;
 import static io.github.hygienelabs.hygiene.validator.JarContentsTest.library;
 import static io.github.hygienelabs.hygiene.validator.JarContentsTest.properties;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class SbomContentValidatorTest {
 
@@ -96,6 +97,57 @@ class SbomContentValidatorTest {
 
         assertThat(messages()).containsExactly("demo-1.0.0.jar contains com.example:queue 4.0.5 (inside BOOT-INF/lib/client.jar),"
                 + " but target/bom.json doesn't list it");
+    }
+
+    @Test
+    void aLibraryInsideTheJarOfSomebodyElseIsOnlyAnInfo() throws Exception {
+        byte[] client = jar(
+                properties("org.example", "client"), "version=3.0.0",
+                properties("org.example", "queue"), "version=4.0.5",
+                properties("com.example", "parser"), "version=1.0.0");
+        build("demo-1.0.0.jar", jar("BOOT-INF/lib/client-3.0.0.jar", client));
+        sbom(PARSER);
+
+        assertThat(findings()).extracting(Finding::severity, Finding::message).containsExactlyInAnyOrder(
+                // the jar itself is a normal dependency
+                tuple(Severity.WARNING, "demo-1.0.0.jar contains org.example:client 3.0.0 (inside BOOT-INF/lib/client-3.0.0.jar),"
+                        + " but target/bom.json doesn't list it"),
+                tuple(Severity.INFO, "demo-1.0.0.jar contains org.example:queue 4.0.5 (inside BOOT-INF/lib/client-3.0.0.jar),"
+                        + " but target/bom.json doesn't list it"),
+                tuple(Severity.INFO, "demo-1.0.0.jar contains com.example:parser 1.0.0 (inside BOOT-INF/lib/client-3.0.0.jar),"
+                        + " but target/bom.json lists 1.4.0"));
+    }
+
+    @Test
+    void aLibraryInsideTheJarOfAnotherModuleStaysAWarning() throws Exception {
+        String group = project.getGroupId();
+        build("demo-1.0.0.jar", jar("lib/shop-core-1.0.0.jar", jar(
+                properties(group, "shop-core"), "version=1.0.0",
+                properties("org.example", "queue"), "version=4.0.5")));
+        sbom("{\"group\":\"" + group + "\",\"name\":\"shop-core\",\"version\":\"1.0.0\"}");
+
+        assertThat(findings()).singleElement().satisfies(finding -> {
+            assertThat(finding.severity()).isEqualTo(Severity.WARNING);
+            assertThat(finding.message()).contains("org.example:queue 4.0.5");
+        });
+    }
+
+    @Test
+    void theWarningWinsWhenALibraryIsInTwoPlaces() throws Exception {
+        byte[] client = jar(
+                properties("org.example", "client"), "version=3.0.0",
+                properties("org.example", "queue"), "version=4.0.5");
+        String own = properties("org.example", "queue");
+        sbom("{\"group\":\"org.example\",\"name\":\"client\",\"version\":\"3.0.0\"}");
+
+        for (byte[] jar : List.of(
+                jar("lib/client-3.0.0.jar", client, own, "version=4.0.5"),
+                jar(own, "version=4.0.5", "lib/client-3.0.0.jar", client))) {
+            build("demo-1.0.0.jar", jar);
+
+            assertThat(findings()).extracting(Finding::severity, Finding::message).containsExactly(
+                    tuple(Severity.WARNING, "demo-1.0.0.jar contains org.example:queue 4.0.5, but target/bom.json doesn't list it"));
+        }
     }
 
     @Test

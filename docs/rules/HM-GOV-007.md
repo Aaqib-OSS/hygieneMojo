@@ -2,7 +2,7 @@
 
 **Severity:** WARNING / INFO · **Default:** off, turn it on with `-Dhygiene.validateSbom=true` · **Validator:** `SbomContentValidator`
 
-The finished jar contains a library that the SBOM doesn't list, or lists with another version. INFO means that the two could not be compared.
+The finished jar contains a library that the SBOM doesn't list, or lists with another version. It is only an INFO when the library is packed inside somebody else's jar, because you can't change that. You also get an INFO when the two could not be compared.
 
 ## Why it matters
 
@@ -22,7 +22,7 @@ The SBOM is made from the list of dependencies, not from the jar. The two differ
 }
 ```
 
-Netty brings a copy of JCTools in its own jar, so the application ships it too:
+Netty brings a copy of JCTools in its own jar, so the application ships it too. This is an INFO:
 
 ```text
 app.jar contains org.jctools:jctools-core 4.0.5 (inside BOOT-INF/lib/netty-common-4.1.121.Final.jar), but target/bom.json doesn't list it
