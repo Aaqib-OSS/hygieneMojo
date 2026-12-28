@@ -16,6 +16,9 @@ mvn verify -Dhygiene.skip=true
     <maxFileSizeMb>10</maxFileSizeMb>
     <checkTodos>true</checkTodos>
     <todoThreshold>20</todoThreshold>
+    <suppressWarningsLimit>10</suppressWarningsLimit>
+    <noSonarLimit>5</noSonarLimit>
+    <disabledTestsLimit>2</disabledTestsLimit>
     <entropyThreshold>4.5</entropyThreshold>
     <validateCommits>true</validateCommits>
     <allowedCommitTypes>
@@ -47,6 +50,9 @@ mvn verify -Dhygiene.skip=true
 | `checkTodos` | `hygiene.checkTodos` | `false` | count TODO comments |
 | `checkExistingHelpers` | `hygiene.checkExistingHelpers` | `false` | report new methods that a library of the project already has |
 | `todoThreshold` | `hygiene.todoThreshold` | `20` | TODO count before INFO becomes WARNING |
+| `suppressWarningsLimit` | `hygiene.suppressWarningsLimit` | unset | maximum `@SuppressWarnings` annotations before a WARNING |
+| `noSonarLimit` | `hygiene.noSonarLimit` | unset | maximum `NOSONAR` comment markers before a WARNING |
+| `disabledTestsLimit` | `hygiene.disabledTestsLimit` | unset | maximum `@Disabled` test annotations before a WARNING |
 | `entropyDetection` | `hygiene.entropyDetection` | `true` | enable the entropy pass of secret detection |
 | `entropyThreshold` | `hygiene.entropyThreshold` | `4.5` | bits/char for base64 values (hex uses this minus 1.5) |
 | `validateCommits` | `hygiene.validateCommits` | `false` | enable Conventional Commits validation |

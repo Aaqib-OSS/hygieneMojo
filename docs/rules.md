@@ -2,6 +2,12 @@
 
 Every finding has a rule ID that never changes. Each rule has a page with an example, the reason, and how to fix it. Use the ID to [turn a rule off](configuration.md), to [waive a finding](existing-projects.md#waivers), or to find it in [GitHub Code Scanning](ci.md). Rules marked as opt-in are off by default.
 
+## Explain a rule in the terminal
+
+Run `mvn hygiene:explain -Dhygiene.rule=HM-SEC-002` to read the rule's bundled page in the terminal. Leave out `-Dhygiene.rule` to list built-in rules with their name and default severity. Rule IDs are case-insensitive. Unknown IDs fail with a hint to list the rules.
+
+The goal does not inspect a Maven project and reads no data from the network. In a directory without a pom, use the full plugin coordinates (replace the version with the installed version), for example `mvn io.github.hygienelabs:hygiene-maven-plugin:0.8.0:explain -Dhygiene.rule=HM-SEC-002`. If the plugin is already available locally, use `-o` for offline Maven.
+
 ## All rules
 
 | Rule ID | Validator | Default severity | What it checks |
@@ -11,6 +17,7 @@ Every finding has a rule ID that never changes. Each rule has a page with an exa
 | [`HM-AI-003`](rules/HM-AI-003.md) | AgentConfigValidator | WARNING | an AI agent may not run every shell command, or every project MCP server, without asking |
 | [`HM-AI-004`](rules/HM-AI-004.md) | AgentConfigValidator | INFO | AI agent files don't point to one developer's home directory |
 | [`HM-SRC-004`](rules/HM-SRC-004.md) | HiddenCharacterValidator | ERROR / WARNING | no invisible characters: changed text direction ([Trojan Source](https://arxiv.org/abs/2111.00169)), text disguised as emoji parts, zero-width spaces, also in file names |
+| [`HM-SRC-005`](rules/HM-SRC-005.md) | SourceSuppressionValidator | WARNING | configured limits for `@SuppressWarnings`, `NOSONAR` and `@Disabled` are not exceeded (opt-in) |
 | [`HM-SEC-001`](rules/HM-SEC-001.md) | HardcodedSecretValidator | ERROR | passwords, API keys, private keys, and tokens of AWS, GitHub, GitLab, Slack, Stripe, npm and AI providers |
 | [`HM-SEC-002`](rules/HM-SEC-002.md) | HardcodedSecretValidator | WARNING | high-entropy assigned values that look like secrets |
 | [`HM-SEC-003`](rules/HM-SEC-003.md) | SensitiveFileValidator | ERROR | `.env`, SSH keys, keystores, `*.pem` and similar files are not committed and are excluded by `.gitignore` |
@@ -40,6 +47,7 @@ Every finding has a rule ID that never changes. Each rule has a page with an exa
 | [`HM-GOV-001`](rules/HM-GOV-001.md) | FileExistenceValidator | WARNING | a README exists in the project root |
 | [`HM-GOV-002`](rules/HM-GOV-002.md) | FileExistenceValidator | WARNING | a LICENSE exists in the project root |
 | [`HM-GOV-003`](rules/HM-GOV-003.md) | GitignoreValidator | WARNING / INFO | `.gitignore` exists and covers build output, IDE files, `.env`, keys |
+| [`HM-GOV-006`](rules/HM-GOV-006.md) | ReadmeVersionValidator | WARNING | the README does not show an older version of the project than the newest release tag |
 
 ## AI agent and MCP security
 
