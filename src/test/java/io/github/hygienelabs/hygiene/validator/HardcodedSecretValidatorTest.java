@@ -869,6 +869,12 @@ class HardcodedSecretValidatorTest {
             "xoxb, -123456789012-abcdefGHIJ, Slack token",
             "sk_live, _0123456789abcdefghij, Stripe",
             "npm, _0123456789abcdefghijABCDEFGHIJ012345, npm token",
+            "SG., 0123456789a-cdefghijAB.bC4eF7hJ0kM3nP6qR9tU2wX5yA8cD1fG4iL7oQ0rS_T, SendGrid API key",
+            "pypi-, AgEIcHlwaS5vcmcaB3dE6gH9jK2mN5pQ8sT1vW4yZ7cD0fG3iL6oP9rS2tU5xA8bC1dE4fG7hJ0kM3nP6qR9tU2wX5yA8bC1dE4, PyPI API token",
+            "dop_v1_, 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef, DigitalOcean access token",
+            "dckr_pat_, aB3dE6gH9jK2mN5pQ8sT1vW4yZ7, Docker Hub personal access token",
+            "https://hooks.slack.com/services/, T03A1B2C3/B04D5E6F7/aB3dE6gH9jK2mN5pQ8sT1vW5, Slack incoming webhook",
+            "hf_, aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cD0fG3h, Hugging Face access token",
             "sk-ant, -api03-0123456789abcdefghij, AI provider key"
     })
     void providerTokensAreErrors(String prefix, String rest, String label) throws Exception {
@@ -882,9 +888,31 @@ class HardcodedSecretValidatorTest {
 
     @Test
     void textThatOnlyLooksLikeATokenPasses() throws Exception {
-        write(root, "docs.yml", "a: AKIAIOSFODNN7" + "EXAMPLE\nb: ASIAPACIFICSOUTHEAST\nc: xoxb-xxxxxxxxxxxxxxxxxxxxxxxx\n");
+        write(root, "docs.yml", "a: AKIAIOSFODNN7" + "EXAMPLE\nb: ASIAPACIFICSOUTHEAST\nc: xoxb-xxxxxxxxxxxxxxxxxxxxxxxx\n"
+                + "d: SG.your-key\ne: pypi-AgEIcHlwaS5vcmc...\nf: dop_v1_deadbeef\n"
+                + "g: dckr_pat_xxx\nh: https://hooks.slack.com/services/T123/B456/short\ni: hf_xxx\n");
 
         assertThat(validator.validate(context(root))).isEmpty();
+    }
+
+    @Test
+    void providerTokensWithInvalidCharactersAreNotErrors() throws Exception {
+        String sendGrid = "SG." + "0123456789abcdefghijA" + "!" + "."
+                + "bC4eF7hJ0kM3nP6qR9tU2wX5yA8cD1fG4iL7oQ0rS3T";
+        String pypiPayload = "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cD0fG3iL6oP9rS2tU5xA8bC1dE4fG7hJ0kM3nP6qR9tU2wX5yA8bC1dE4";
+        String pypi = "pypi-AgEIcHlwaS5vcmc" + pypiPayload.substring(0, 40) + "!"
+                + pypiPayload.substring(40);
+        String digitalOcean = "dop_v1_" + "0123456789abcdef".repeat(3) + "0123456789abcde" + "g";
+        String dockerHub = "dckr_pat_" + "aB3dE6gH9jK2mN5pQ8sT1vW4yZ".substring(0, 26) + "!";
+        String slack = "https://hooks.slack.com/services/T03A1B2C3/B04D5E6F7/"
+                + "aB3dE6gH9jK2mN5pQ8sT1v" + "!";
+        String huggingFace = "hf_" + "aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cD0fG" + "!";
+
+        write(root, "docs.yml", "a: " + sendGrid + "\nb: " + pypi + "\nc: " + digitalOcean + "\n"
+                + "d: " + dockerHub + "\ne: " + slack + "\nf: " + huggingFace + "\n");
+
+        assertThat(validator.validate(context(root))).extracting(f -> f.ruleId())
+                .doesNotContain("HM-SEC-001");
     }
 
     @ParameterizedTest
