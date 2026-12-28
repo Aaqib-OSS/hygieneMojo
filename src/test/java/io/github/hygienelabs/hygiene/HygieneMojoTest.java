@@ -447,6 +447,18 @@ class HygieneMojoTest {
     }
 
     @Test
+    void waiverForALowerCaseRuleIdIsStillReported() throws Exception {
+        write(root, "hygiene-waivers.json", "{\"waivers\": ["
+                + "{\"ruleId\": \"hm-sec-01\", \"file\": \"app.properties\", \"reason\": \"test account\","
+                + " \"expires\": \"2999-12-31\"}]}");
+
+        List<Waiver> waivers = Waiver.read(root.resolve("hygiene-waivers.json").toFile());
+
+        // a waiver ignores the case, so a lower case id is named like any other
+        assertThat(mojo.warnAboutUnknownWaiverRules(waivers)).containsExactly("HM-SEC-01");
+    }
+
+    @Test
     void waiverForABuiltInOrACustomRuleNeedsNoWarning() {
         List<Waiver> waivers = List.of(
                 new Waiver("HM-DEP-001", "pom.xml", null, "test account", LocalDate.of(2999, 1, 1)),
