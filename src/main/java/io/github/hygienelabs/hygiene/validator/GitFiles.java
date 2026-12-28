@@ -54,12 +54,23 @@ record GitFiles(Set<String> tracked, Set<String> untracked, Set<String> ignored)
         if (lower.contains("not a git repository")) return null;
         if (lower.contains("dubious ownership")) {
             return "git refused to read " + directory + ", because the folder belongs to another user."
-                    + " Run 'git config --global --add safe.directory " + directory + "'"
+                    + " Run 'git config --global --add safe.directory " + repositoryOf(error, directory) + "'"
                     + ", or run the build as the owner of the folder.";
         }
         String firstLine = error.lines().findFirst().orElse(error);
         return "git could not list the files of " + directory + ", so what is committed to it is unknown: "
                 + firstLine;
+    }
+
+    // git names the folder of the repository in its own text. That is not the project folder when the project sits in
+    // a subfolder of the repository, and safe.directory wants the folder of the repository.
+    private static String repositoryOf(String error, File directory) {
+        String marker = "in repository at '";
+        int start = error.indexOf(marker);
+        if (start < 0) return directory.getAbsolutePath();
+        int from = start + marker.length();
+        int end = error.indexOf('\'', from);
+        return end > from ? error.substring(from, end) : directory.getAbsolutePath();
     }
 
     private static Set<String> paths(String output) {
