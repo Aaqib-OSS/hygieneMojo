@@ -59,7 +59,7 @@ mvn verify -Dhygiene.skip=true
 | `allowedCommitTypes` | | Conventional Commits defaults | commit types to accept, replaces the defaults |
 | `profile` | `hygiene.profile` | `DEFAULT` | `DEFAULT`, `STRICT`, `RELAXED` or `SECURITY_ONLY`, see [Policy profiles](#policy-profiles) |
 | `baseline` | `hygiene.baseline` | `false` | report only findings in code changed since `baselineBranch` |
-| `baselineBranch` | `hygiene.baselineBranch` | `main` | branch to compare with, also for `scanCommitHistory` and `checkMigrations` |
+| `baselineBranch` | `hygiene.baselineBranch` | `main` | branch to compare with, also for `scanCommitHistory`, `checkMigrations` and the goal [`compare`](compare.md) |
 | `waiverFile` | `hygiene.waiverFile` | `hygiene-waivers.json` | file with accepted findings, see [Waivers](existing-projects.md#waivers) |
 | `scanCommitHistory` | `hygiene.scanCommitHistory` | `false` | look for secrets in the commits since `baselineBranch` |
 | `checkMigrations` | `hygiene.checkMigrations` | `false` | check Flyway migrations |

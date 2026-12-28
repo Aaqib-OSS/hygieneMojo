@@ -97,6 +97,7 @@ All checks run before the build result is decided, so one run shows every proble
 | SBOM | `HM-GOV-004`, `005` | missing, unreadable or empty SBOM | `validateSbom` |
 | Database migrations | `HM-DB-*` | edited or colliding Flyway migrations | `checkMigrations` |
 | Commit messages | `HM-SCM-001` | commits that don't follow Conventional Commits | `validateCommits` |
+| Compiled code | `HM-SCM-002` | a `docs` or `style` change that isn't one, and which classes a branch really changes | [goal `compare`](docs/compare.md) |
 | Console output and TODOs | `HM-SRC-002`, `003` | `System.out` in main sources, too many TODO comments | `checkSystemOut`, `checkTodos` |
 
 The last column says whether the check is on by default, or which setting turns it on. [docs/rules.md](docs/rules.md) lists every rule with its severity and explains how the checks decide.

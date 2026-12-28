@@ -10,7 +10,10 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 // a finding that is accepted for a while. file and match are null when they don't matter
 public record Waiver(String ruleId, String file, String match, String reason, LocalDate expires) {
@@ -72,6 +75,36 @@ public record Waiver(String ruleId, String file, String match, String reason, Lo
             throw new IllegalArgumentException(where + ": '" + file
                     + "' covers every file, use disabledRules to turn a rule off for the whole project");
         }
+    }
+
+    /**
+     * Takes out the findings that are accepted.
+     *
+     * @param path the path of a finding from the directory maven was started from, null when it has no file
+     * @param log gets a line for each accepted finding
+     * @return the other findings. One whose waiver has expired says so
+     */
+    public static List<Finding> apply(List<Waiver> waivers, List<Finding> findings, LocalDate today,
+                                      Function<Finding, String> path, Consumer<String> log) {
+        if (waivers.isEmpty()) return findings;
+
+        List<Finding> kept = new ArrayList<>();
+        for (Finding f : findings) {
+            List<Waiver> matching = waivers.stream().filter(w -> w.covers(f, path.apply(f))).toList();
+            Optional<Waiver> valid = matching.stream().filter(w -> !w.isExpired(today)).findFirst();
+
+            if (valid.isPresent()) {
+                log.accept("HygieneMojo: waived until " + valid.get().expires() + " (" + valid.get().reason() + "): "
+                        + f.toLogLine());
+            } else if (!matching.isEmpty()) {
+                Waiver expired = matching.get(0);
+                kept.add(new Finding(f.severity(), f.validatorName(), f.message() + " (the waiver for this expired on "
+                        + expired.expires() + ": " + expired.reason() + ")", f.ruleId(), f.location()));
+            } else {
+                kept.add(f);
+            }
+        }
+        return kept;
     }
 
     // the last day still counts

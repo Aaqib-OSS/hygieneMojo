@@ -64,7 +64,8 @@ public final class SarifReportWriter {
             Map.entry("HM-DB-001", new Rule("ChangedMigration", "Migration was changed after it was merged", Severity.ERROR)),
             Map.entry("HM-DB-002", new Rule("DuplicateMigration", "Two migrations have the same version", Severity.ERROR)),
             Map.entry("HM-DB-003", new Rule("OutOfOrderMigration", "New migration has a lower version than a merged one", Severity.WARNING)),
-            Map.entry("HM-SCM-001", new Rule("NonConventionalCommit", "Commit message does not follow Conventional Commits", Severity.WARNING))
+            Map.entry("HM-SCM-001", new Rule("NonConventionalCommit", "Commit message does not follow Conventional Commits", Severity.WARNING)),
+            Map.entry("HM-SCM-002", new Rule("CodeInDocsChange", "Commits of the type docs or style changed the compiled code", Severity.WARNING))
     );
 
     private SarifReportWriter() {}
