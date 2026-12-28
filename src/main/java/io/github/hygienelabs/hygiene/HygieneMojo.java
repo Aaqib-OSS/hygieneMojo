@@ -574,9 +574,12 @@ public class HygieneMojo extends AbstractMojo {
         List<String> unknown = new ArrayList<>();
         for (Waiver waiver : waivers) {
             String id = waiver.ruleId();
-            if (id == null || !id.startsWith("HM-")) continue;
-            if (SarifReportWriter.isBuiltInRule(id.toUpperCase(Locale.ROOT))) continue;
-            if (unknown.stream().noneMatch(id::equalsIgnoreCase)) unknown.add(id);
+            if (id == null) continue;
+            // waivers ignore the case, so a lower case id is checked the same way as disabledRules does
+            String upper = id.toUpperCase(Locale.ROOT);
+            if (!upper.startsWith("HM-")) continue;
+            if (SarifReportWriter.isBuiltInRule(upper)) continue;
+            if (!unknown.contains(upper)) unknown.add(upper);
         }
         for (String id : unknown) {
             getLog().warn("HygieneMojo: a waiver names '" + id + "', there is no such rule");
