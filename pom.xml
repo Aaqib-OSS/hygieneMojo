@@ -202,6 +202,8 @@
                     <!-- builds the rule jar that custom-rule-project puts on the plugin classpath -->
                     <setupIncludes>
                         <setupInclude>custom-rule/pom.xml</setupInclude>
+                        <!-- a plugin that does what it is told, for the builds that are recorded -->
+                        <setupInclude>build-record-plugin/pom.xml</setupInclude>
                     </setupIncludes>
                     <settingsFile>src/it/settings.xml</settingsFile>
                     <localRepositoryPath>${project.build.directory}/local-repo</localRepositoryPath>

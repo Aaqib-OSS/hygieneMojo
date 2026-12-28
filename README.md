@@ -25,7 +25,7 @@ HygieneMojo is an open-source Maven plugin that statically analyzes the reposito
 ## Features
 
 - **AI agent and MCP security:** MCP servers without a pinned version, credentials in MCP configurations, unrestricted shell permissions, and hidden prompt injection (ASCII smuggling, bidirectional overrides) in `AGENTS.md`, `CLAUDE.md`, Cursor rules and Copilot instructions
-- **Software supply chain:** known vulnerabilities and malicious packages from [OSV.dev](https://osv.dev), SPDX license policies, SBOM validation, SNAPSHOT versions, version ranges and unpinned plugins
+- **Software supply chain:** known vulnerabilities and malicious packages from [OSV.dev](https://osv.dev), SPDX license policies, SBOM validation, a record of what each Maven plugin does during the build, SNAPSHOT versions, version ranges and unpinned plugins
 - **Secret detection:** provider token signatures, context-aware patterns and Shannon entropy analysis, also for secrets that a later commit removed. Values are never printed
 - **Source and history integrity:** [Trojan Source](https://arxiv.org/abs/2111.00169) characters, unresolved merge conflicts, edited Flyway migrations, Conventional Commits
 - **Built for existing codebases:** differential baselines, expiring waivers, policy profiles and a rule SPI
@@ -90,11 +90,12 @@ All checks run before the build result is decided, so one run shows every proble
 | Hidden characters | `HM-SRC-004` | prompt injection and Trojan Source | on |
 | Secrets and sensitive files | `HM-SEC-001` to `003` | passwords, API keys, tokens, private keys, `.env` files | on |
 | Dependencies and plugins | `HM-DEP-001` to `005` | SNAPSHOTs, version ranges, duplicates, wrong test scope, unpinned plugins | on |
-| Repository and build | `HM-GOV-001` to `003`, `HM-GOV-006`, `HM-BLD-*`, `HM-SRC-001` | missing README, LICENSE or `.gitignore` patterns, a README that shows an old version, large files, Java version mismatch, merge conflicts | on |
+| Repository and build | `HM-GOV-001` to `003`, `HM-GOV-006`, `HM-BLD-001`, `HM-BLD-002`, `HM-SRC-001` | missing README, LICENSE or `.gitignore` patterns, a README that shows an old version, large files, Java version mismatch, merge conflicts | on |
 | Secrets in the history | `HM-SEC-004` | secrets that a later commit removed | `scanCommitHistory` |
 | Vulnerabilities | `HM-VLN-*` | known vulnerabilities and malicious packages | `checkVulnerabilities` |
 | Licenses | `HM-LIC-*` | denied, unknown or missing licenses | `validateLicenses` |
 | SBOM | `HM-GOV-004`, `005` | missing, unreadable or empty SBOM | `validateSbom` |
+| Maven plugins | `HM-BLD-003` | a plugin that talks to a new server, starts a new program, writes outside of `target` or reads your keys | `recordBuild` |
 | Database migrations | `HM-DB-*` | edited or colliding Flyway migrations | `checkMigrations` |
 | Commit messages | `HM-SCM-001` | commits that don't follow Conventional Commits | `validateCommits` |
 | Console output and TODOs | `HM-SRC-002`, `003` | `System.out` in main sources, too many TODO comments | `checkSystemOut`, `checkTodos` |
@@ -162,7 +163,7 @@ The [website](https://hygienelabs.github.io/hygieneMojo/) has all pages, with a 
 | [Rules](docs/rules.md) | all rules, with an example and the fix for each one |
 | [Accuracy](docs/accuracy.md) | how often the rules were right in seven well-known projects |
 | [Configuration](docs/configuration.md) | all settings and the policy profiles |
-| [Supply chain checks](docs/supply-chain.md) | licenses, vulnerabilities, SBOM and the right phase |
+| [Supply chain checks](docs/supply-chain.md) | licenses, vulnerabilities, SBOM, what the plugins do, and the right phase |
 | [Existing projects](docs/existing-projects.md) | baseline mode and waivers |
 | [Reports and CI](docs/ci.md) | SARIF, GitHub Code Scanning, the GitHub Action, pull request checks, multi-module builds |
 | [Custom rules](docs/custom-rules.md) | write your own rule in Java |

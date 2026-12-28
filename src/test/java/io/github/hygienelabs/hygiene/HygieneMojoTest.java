@@ -7,11 +7,15 @@ import io.github.hygienelabs.hygiene.model.Severity;
 import io.github.hygienelabs.hygiene.model.ValidationContext;
 import io.github.hygienelabs.hygiene.spi.MarkerRule;
 import io.github.hygienelabs.hygiene.validator.ValidationScope;
+import org.apache.maven.execution.DefaultMavenExecutionRequest;
+import org.apache.maven.execution.DefaultMavenExecutionResult;
+import org.apache.maven.execution.MavenSession;
 import org.apache.maven.model.Plugin;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugin.MojoFailureException;
 import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.apache.maven.project.MavenProject;
+import org.eclipse.aether.RepositorySystemSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -238,6 +242,26 @@ class HygieneMojoTest {
         mojo.warnWhenRepositoryChecksAreSkipped(List.of(project, app), false);
 
         assertThat(warnings).isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void warnsWhenTheBuildShouldBeRecordedButIsNot() throws Exception {
+        // the recorder only starts when the plugin is an extension of the build
+        MavenSession session = new MavenSession(null, (RepositorySystemSession) null,
+                new DefaultMavenExecutionRequest(), new DefaultMavenExecutionResult());
+        session.setProjects(List.of(withPlugin(project)));
+        set("session", session);
+        List<String> warnings = captureWarnings();
+
+        mojo.execute();
+        assertThat(warnings).noneMatch(warning -> warning.contains("isn't recorded"));
+
+        set("recordBuild", true);
+        mojo.execute();
+
+        assertThat(warnings).filteredOn(warning -> warning.contains("isn't recorded"))
+                .singleElement().asString().contains("<extensions>true</extensions>");
     }
 
     @Test
