@@ -91,138 +91,276 @@ public class HygieneMojo extends AbstractMojo {
     private static final String OLD_PLUGIN_KEY = "io.github.abhinandanjoshii:hygiene-maven-plugin";
     private static final String OLD_RULES = "META-INF/services/io.github.abhinandanjoshii.hygiene.spi.HygieneRule";
 
+    /**
+     * The Maven project being built.
+     */
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     private MavenProject project;
 
+    /**
+     * The Maven session.
+     */
     @Parameter(defaultValue = "${session}", readonly = true)
     private MavenSession session;
 
+    /**
+     * The plugin descriptor.
+     */
     @Parameter(defaultValue = "${plugin}", readonly = true)
     private PluginDescriptor plugin;
 
+    /**
+     * The current mojo execution.
+     */
     @Parameter(defaultValue = "${mojoExecution}", readonly = true)
     private MojoExecution mojoExecution;
 
+    /**
+     * The project build directory.
+     */
     @Parameter(defaultValue = "${project.build.directory}", readonly = true)
     private File buildDirectory;
 
+    /**
+     * Large-file threshold.
+     */
     @Parameter(property = "hygiene.maxFileSizeMb", defaultValue = "10")
     private int maxFileSizeMb;
 
+    /**
+     * Fail the build on any ERROR finding.
+     */
     @Parameter(property = "hygiene.failOnError", defaultValue = "true")
     private boolean failOnError;
 
+    /**
+     * Also fail on WARNING findings.
+     */
     @Parameter(property = "hygiene.failOnWarning", defaultValue = "false")
     private boolean failOnWarning;
 
+    /**
+     * Skip all checks.
+     */
     @Parameter(property = "hygiene.skip", defaultValue = "false")
     private boolean skip;
 
+    /**
+     * Write target/hygiene-report.json.
+     */
     @Parameter(property = "hygiene.generateReport", defaultValue = "true")
     private boolean generateReport;
 
+    /**
+     * Write target/hygiene-report.sarif.
+     */
     @Parameter(property = "hygiene.generateSarif", defaultValue = "true")
     private boolean generateSarif;
 
+    /**
+     * TODO count before INFO becomes WARNING.
+     */
     @Parameter(property = "hygiene.todoThreshold", defaultValue = "20")
     private int todoThreshold;
 
+    /**
+     * Extra extensions for the secret, merge-conflict and hidden character scans.
+     */
     @Parameter
     private List<String> additionalScannedExtensions = new ArrayList<>();
 
+    /**
+     * Extra filenames treated as sensitive.
+     */
     @Parameter
     private List<String> additionalSensitiveFilenames = new ArrayList<>();
 
+    /**
+     * Extra extensions treated as sensitive.
+     */
     @Parameter
     private List<String> additionalSensitiveExtensions = new ArrayList<>();
 
+    /**
+     * Accepted README names, replaces the defaults.
+     */
     @Parameter
     private List<String> readmeCandidates = new ArrayList<>();
 
+    /**
+     * Accepted LICENSE names, replaces the defaults.
+     */
     @Parameter
     private List<String> licenseCandidates = new ArrayList<>();
 
+    /**
+     * Extra directory names to skip (target, .git, .idea, .mvn, node_modules are always skipped,
+     * except that .mvn is scanned for secrets unless you list it here, and a package named target, for
+     * example below src/main/java, is scanned). A git submodule or another clone inside the project is
+     * always skipped, also when it is a module of the build.
+     */
     @Parameter
     private List<String> additionalSkipDirectories = new ArrayList<>();
 
+    /**
+     * Extra patterns .gitignore must contain.
+     */
     @Parameter
     private List<String> additionalRequiredGitignorePatterns = new ArrayList<>();
 
+    /**
+     * Enable Conventional Commits validation.
+     */
     @Parameter(property = "hygiene.validateCommits", defaultValue = "false")
     private boolean validateCommits;
 
+    /**
+     * Number of recent non-merge commits to check.
+     */
     @Parameter(property = "hygiene.commitCheckCount", defaultValue = "20")
     private int commitCheckCount;
 
+    /**
+     * Commit types to accept, replaces the defaults.
+     */
     @Parameter
     private List<String> allowedCommitTypes = new ArrayList<>();
 
+    /**
+     * Enable the entropy pass of secret detection.
+     */
     @Parameter(property = "hygiene.entropyDetection", defaultValue = "true")
     private boolean entropyDetection;
 
+    /**
+     * Bits/char for base64 values (hex uses this minus 1.5).
+     */
     @Parameter(property = "hygiene.entropyThreshold", defaultValue = "4.5")
     private double entropyThreshold;
 
+    /**
+     * Run custom rules found on the plugin classpath.
+     */
     @Parameter(property = "hygiene.enableSpiRules", defaultValue = "true")
     private boolean enableSpiRules;
 
+    /**
+     * Enable license checks.
+     */
     @Parameter(property = "hygiene.validateLicenses", defaultValue = "false")
     private boolean validateLicenses;
 
+    /**
+     * If set, any other license is a WARNING.
+     */
     @Parameter
     private List<String> allowedLicenses = new ArrayList<>();
 
+    /**
+     * Licenses that fail the build.
+     */
     @Parameter
     private List<String> deniedLicenses = new ArrayList<>();
 
+    /**
+     * Look up dependencies on OSV.dev.
+     */
     @Parameter(property = "hygiene.checkVulnerabilities", defaultValue = "false")
     private boolean checkVulnerabilities;
 
+    /**
+     * OSV endpoint, for a mirror or proxy.
+     */
     @Parameter(property = "hygiene.osvApiUrl", defaultValue = "https://api.osv.dev")
     private String osvApiUrl;
 
+    /**
+     * Timeout per OSV request.
+     */
     @Parameter(property = "hygiene.osvTimeoutSeconds", defaultValue = "30")
     private int osvTimeoutSeconds;
 
+    /**
+     * Report only findings in code changed since baselineBranch.
+     */
     @Parameter(property = "hygiene.baseline", defaultValue = "false")
     private boolean baseline;
 
+    /**
+     * Branch to compare with, also for scanCommitHistory and checkMigrations.
+     */
     @Parameter(property = "hygiene.baselineBranch", defaultValue = "main")
     private String baselineBranch;
 
+    /**
+     * DEFAULT, STRICT, RELAXED or SECURITY_ONLY, see Policy profiles.
+     */
     @Parameter(property = "hygiene.profile", defaultValue = "DEFAULT")
     private String profile;
 
+    /**
+     * Check that the build produced an SBOM.
+     */
     @Parameter(property = "hygiene.validateSbom", defaultValue = "false")
     private boolean validateSbom;
 
+    /**
+     * Report console output in main sources.
+     */
     @Parameter(property = "hygiene.checkSystemOut", defaultValue = "false")
     private boolean checkSystemOut;
 
+    /**
+     * Count TODO comments.
+     */
     @Parameter(property = "hygiene.checkTodos", defaultValue = "false")
     private boolean checkTodos;
 
+    /**
+     * Maximum @SuppressWarnings annotations before a WARNING.
+     */
     @Parameter(property = "hygiene.suppressWarningsLimit")
     private Integer suppressWarningsLimit;
 
+    /**
+     * Maximum NOSONAR comment markers before a WARNING.
+     */
     @Parameter(property = "hygiene.noSonarLimit")
     private Integer noSonarLimit;
 
+    /**
+     * Maximum @Disabled test annotations before a WARNING.
+     */
     @Parameter(property = "hygiene.disabledTestsLimit")
     private Integer disabledTestsLimit;
 
+    /**
+     * Rule IDs to turn off, custom rules included.
+     */
     @Parameter(property = "hygiene.disabledRules")
     private List<String> disabledRules = new ArrayList<>();
 
+    /**
+     * File with accepted findings, see Waivers.
+     */
     @Parameter(property = "hygiene.waiverFile", defaultValue = DEFAULT_WAIVER_FILE)
     private String waiverFile;
 
+    /**
+     * Look for secrets in the commits since baselineBranch.
+     */
     @Parameter(property = "hygiene.scanCommitHistory", defaultValue = "false")
     private boolean scanCommitHistory;
 
+    /**
+     * Check Flyway migrations.
+     */
     @Parameter(property = "hygiene.checkMigrations", defaultValue = "false")
     private boolean checkMigrations;
 
+    /**
+     * Directory of the migrations, found at any depth.
+     */
     @Parameter(property = "hygiene.migrationPath", defaultValue = "db/migration")
     private String migrationPath;
 
