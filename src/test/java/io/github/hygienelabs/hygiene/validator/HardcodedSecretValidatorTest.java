@@ -518,6 +518,48 @@ class HardcodedSecretValidatorTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
+            "Map<String, String> props = Map.of(\"password\", \"hunter2hunter2\");",
+            "Map.of(\"user\", \"sa\", \"db.password\", \"hunter2hunter2\")",
+            "props.put(\"client_secret\", \"hunter2hunter2\");",
+            "headers.add(\"token\", \"s3cr3t-t0ken-value\");",
+            "Map.of(\"user\", user.name(), \"password\", \"hunter2hunter2\")",
+            "Map.entry(\"password\", \"hunter2hunter2\")",
+            "container.addEnv(\"OPENSEARCH_INITIAL_ADMIN_PASSWORD\", \"hunter2hunter2\");"
+    })
+    void credentialPassedAsKeyAndValueIsError(String line) throws Exception {
+        write(root, "src/main/java/A.java", line + "\n");
+
+        assertThat(validator.validate(context(root))).singleElement()
+                .satisfies(f -> assertThat(f.ruleId()).isEqualTo("HM-SEC-001"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "String password = System.getProperty(\"password\", \"\");",
+            "log.info(\"password\", \"is missing\");",
+            "Map.of(\"password\", password)",
+            "Map.of(\"password\", \"${DB_PASSWORD}\")",
+            "Map.of(\"password\", \"changeme\")",
+            "Map.of(\"password\", \"db.password\")",
+            "Set<String> masked = Set.of(\"password\", \"token\", \"authorization\", \"credentials\");",
+            "\".netrc\", \"_netrc\", \".pypirc\", \".git-credentials\", \".pgpass\", \".htpasswd\", \"kubeconfig\"",
+            "Set.of(\"pgpass\", \"htpasswd\", \"auth-token\", \"refresh_token\")",
+            "messages.put(\"password\", \"Passwort\");",
+            "map.put(\"password\", \"hunter2hunter2\" + suffix);",
+            "Ssl ssl = getSsl(null, \"password\", \"classpath:test.jks\");",
+            "this(\"client-keystore.p12\", \"password\", \"client-truststore.p12\", \"password\");",
+            "table.addColumn(\"password\", \"VARCHAR(255)\");",
+            "List.of(\"username\", \"password\", \"oauth2\");",
+            "Map.of(\"field\", \"password\", \"hunter2hunter2\", \"x\")"
+    })
+    void keyAndValueThatAreNotASecretAreSkipped(String line) throws Exception {
+        write(root, "src/main/java/A.java", line + "\n");
+
+        assertThat(validator.validate(context(root))).extracting(f -> f.ruleId()).doesNotContain("HM-SEC-001");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
             "dataSource.setPassword(\"hunter2hunter2\");",
             "Config config = Config.builder().password(\"hunter2hunter2\").build();",
             "postgres.withPassword(\"hunter2hunter2\");",

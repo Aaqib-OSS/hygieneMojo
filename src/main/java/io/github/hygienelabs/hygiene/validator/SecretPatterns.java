@@ -102,6 +102,16 @@ final class SecretPatterns {
             "(?=.*\\p{Ll})\\p{Lu}+\\p{Ll}*([/-]\\p{Lu}*\\p{Ll}*)*+[.:!?]*");
     // the tokens of a parser have names such as "string.escape", one that gives access has digits
     private static final Pattern WORDS = Pattern.compile("[A-Za-z]+([._-][A-Za-z]+)*");
+    // the key of a key and value pair is the name of a setting: password, db.password, client_secret
+    private static final Pattern SETTING_KEY = Pattern.compile("[A-Za-z][\\w.-]*");
+    private static final Pattern LETTERS_ONLY = Pattern.compile("[A-Za-z._-]+");
+    // the calls that take exactly one key and one value, addEnv and withEnv too
+    private static final Pattern PAIR_CALL = Pattern.compile(
+            "\\b(?:put|putIfAbsent|setProperty|Map\\.entry|add|set|header|\\w*[eE]nv)\\s*\\($");
+    // in Map.of the first, third, fifth argument is a key, so an even number of arguments comes before it
+    private static final String ARGUMENT = "(?:\"(?:\\\\.|[^\"\\\\])*+\"|[^\"'(),]|\\([^\"'()]*+\\))++";
+    private static final Pattern MAP_OF = Pattern.compile(
+            "\\bMap\\.of\\s*\\((?:" + ARGUMENT + "," + ARGUMENT + ",)*+$");
     // a version in package.json or a lockfile: "parse-passwd": "^1.0.0"
     private static final Pattern VERSION = Pattern.compile("[\\^~<>=v]*\\d+(\\.[\\dx*]+)+([-+][\\w.]*)?");
     private static final Pattern EXPRESSION_TAIL = Pattern.compile("[^\\w.-].*$");
@@ -284,7 +294,10 @@ final class SecretPatterns {
     private static String matchCode(String fileName, boolean templates, String line, boolean inTextBlock) {
         if (inTextBlock) return matchInsideLiteral(templates, line);
 
-        for (Literal literal : literals(line)) {
+        List<Literal> literals = literals(line);
+        String pair = matchKeyAndValue(templates, literals);
+        if (pair != null) return pair;
+        for (Literal literal : literals) {
             boolean assigned = literal.before().endsWith("=") || literal.before().endsWith(":");
             // the only argument of the call, setPassword("x", y) or getProperty("password", "") is something else
             boolean argument = literal.before().endsWith("(") && literal.next() == ')';
@@ -306,6 +319,31 @@ final class SecretPatterns {
             String match = matchSpringDefault(templates, literal.content());
             if (match == null) match = matchInsideLiteral(templates, literal.content());
             if (match != null) return match;
+        }
+        return null;
+    }
+
+    // a key and its value as two arguments: Map.of("password", "x"), props.put("password", "x").
+    // in other calls the two only happen to be next to each other: getProperty("password", ""),
+    // getSsl(null, "password", "classpath:test.jks") or Set.of("password", "token")
+    private static String matchKeyAndValue(boolean templates, List<Literal> literals) {
+        for (int i = 0; i + 1 < literals.size(); i++) {
+            Literal key = literals.get(i);
+            Literal value = literals.get(i + 1);
+            boolean pairCall = value.next() == ')' && PAIR_CALL.matcher(key.before()).find();
+            boolean mapOf = (value.next() == ')' || value.next() == ',') && MAP_OF.matcher(key.before()).find();
+            if (!(pairCall || mapOf) || key.next() != ',' || !value.before().endsWith(",")
+                    || !SETTING_KEY.matcher(key.content()).matches()) {
+                continue;
+            }
+            String pair = "\"" + key.content() + "\": \"" + value.content() + "\"";
+            for (Credential c : CREDENTIALS) {
+                Matcher matcher = c.quotedKey().matcher(pair);
+                if (matcher.find() && !LETTERS_ONLY.matcher(matcher.group(3)).matches()
+                        && isQuotedSecret(templates, c, matcher.group(3))) {
+                    return c.label();
+                }
+            }
         }
         return null;
     }
