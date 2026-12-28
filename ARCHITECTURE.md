@@ -161,7 +161,7 @@ io.github.hygienelabs.hygiene
 └── validator
     ├── HygieneValidator            the validator contract
     ├── ValidationScope             ROOT_ONLY or PER_MODULE
-    ├── *Validator                  one class per policy concern (23)
+    ├── *Validator                  one class per policy concern (24)
     ├── ValidatorFileUtils          directory skipping, file reading, relative paths
     ├── RepositoryFiles             the files that are, or would be, committed
     ├── PomModels                   access to the raw (pre-inheritance) pom
@@ -315,7 +315,7 @@ Three checks need the raw model, because the effective model hides the problem:
 Validators that walk the tree share `ValidatorFileUtils`:
 
 * `target`, `.git`, `.idea`, `.mvn` and `node_modules` are always skipped, plus anything in `additionalSkipDirectories`. So is a folder below the project root with its own `.git`, which is a submodule or another clone. A package named `target` is scanned: it is below `src/*/java`, `kotlin`, `groovy` or `scala` and has no `pom.xml` next to it.
-* The secret, hidden character, AI agent and migration checks use `RepositoryFiles`, which also leaves out what git ignores. It does include `.mvn`, because `jvm.config` and `maven.config` can hold credentials.
+* The secret, hidden character, look-alike letter, AI agent and migration checks use `RepositoryFiles`, which also leaves out what git ignores. It does include `.mvn`, because `jvm.config` and `maven.config` can hold credentials.
 * `src/test` at any depth is skipped by the secret, sensitive-file, console-output and TODO scans, because test fixtures legitimately contain fake credentials, certificates and debug output.
 * Files that can't be decoded as text (binaries) are skipped without an error.
 * Symbolic links are not followed, because git stores a link and not what it points to. `RepositoryFiles` lists a link as one entry, as git does, but never reads the text behind it.
@@ -448,7 +448,7 @@ In a reactor build the mojo runs once per module. Repository-wide checks scan th
 
 Each validator therefore declares a `ValidationScope`:
 
-* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, AI agent, commit, history, migration, SBOM and README version validators.
+* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, look-alike letter, AI agent, commit, history, migration, SBOM and README version validators.
 * `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities.
 
 ```text
