@@ -75,7 +75,19 @@ class SensitiveFileValidatorTest {
                         + "\tgit config --global --add safe.directory /build/demo");
 
         assertThat(message).contains("belongs to another user")
-                .contains("git config --global --add safe.directory " + root);
+                .contains("git config --global --add safe.directory /build/demo");
+    }
+
+    @Test
+    void aProjectInASubfolderNamesTheFolderOfTheRepository() {
+        // the project is backend/, the repository is the folder above it, and git names that folder itself
+        String message = GitFiles.message(root.resolve("backend").toFile(),
+                "fatal: detected dubious ownership in repository at '" + root + "'\n"
+                        + "To add an exception for this directory, call:\n\n"
+                        + "\tgit config --global --add safe.directory " + root);
+
+        assertThat(message).contains("git config --global --add safe.directory " + root + "'")
+                .doesNotContain("safe.directory " + root.resolve("backend"));
     }
 
     @Test
