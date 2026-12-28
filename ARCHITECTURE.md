@@ -387,7 +387,7 @@ The names of all files are checked too, with the rules for code. A folder is rep
 
 `ExistingHelperValidator` takes the Java files that differ from the merge base. Git is asked once for the whole build and the modules share the answer. `NewHelpers` finds the static methods in them with regular expressions, after comments and texts are blanked out. It keeps those that only use types of the JDK, because no library can know the types of the project.
 
-`LibraryHelpers` reads the libraries in the pom from the local repository. It loads their classes in a class loader of its own, without initializing them, so no code of a library runs. A method fits when every call of the helper could call it instead. A parameter of the type `Object` only fits an `Object`, otherwise every `isEmpty` would match.
+`LibraryHelpers` reads the libraries in the pom from the local repository. A Spring Boot starter counts as Spring Core, because hardly any project names that one itself. It loads their classes in a class loader of its own, without initializing them, so no code of a library runs. A method fits when every call of the helper could call it instead. A parameter of the type `Object` only fits an `Object`, otherwise every `isEmpty` would match.
 
 ## SNAPSHOT Dependencies
 
