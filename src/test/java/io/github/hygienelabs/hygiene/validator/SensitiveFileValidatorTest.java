@@ -45,6 +45,46 @@ class SensitiveFileValidatorTest {
     }
 
     @Test
+    void gitThatCannotAnswerIsReported() throws Exception {
+        TestGit.init(root);
+        write(root, ".env", "DB_USER=x");
+        write(root, ".gitignore", ".env");
+        // a broken index makes every git call of the check fail, the way a folder of another user does
+        Files.writeString(root.resolve(".git/index"), "not an index");
+
+        assertThat(validator.validate(context(root))).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.WARNING);
+            assertThat(f.ruleId()).isEqualTo("HM-SEC-003");
+            assertThat(f.message()).contains(root.toString());
+        });
+    }
+
+    @Test
+    void projectWithoutGitNeedsNoMessage() throws Exception {
+        write(root, ".env", "DB_USER=x");
+        write(root, ".gitignore", ".env");
+
+        assertThat(validator.validate(context(root))).isEmpty();
+    }
+
+    @Test
+    void dubiousOwnershipNamesTheSafeDirectoryCommand() {
+        String message = GitFiles.message(root.toFile(),
+                "fatal: detected dubious ownership in repository at '/build/demo'\n"
+                        + "To add an exception for this directory, call:\n\n"
+                        + "\tgit config --global --add safe.directory /build/demo");
+
+        assertThat(message).contains("belongs to another user")
+                .contains("git config --global --add safe.directory " + root);
+    }
+
+    @Test
+    void aFolderThatIsNoRepositoryHasNoMessage() {
+        assertThat(GitFiles.message(root.toFile(),
+                "fatal: not a git repository (or any of the parent directories): .git")).isNull();
+    }
+
+    @Test
     void unignoredEnvFileIsError() throws Exception {
         write(root, ".env", "A=1");
 
