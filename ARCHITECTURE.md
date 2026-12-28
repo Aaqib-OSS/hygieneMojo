@@ -78,7 +78,9 @@ HygieneMojo aims to detect these issues early and provide clear, actionable feed
 
 ## Execution Flow
 
-[FlowUpdated.excalidraw](FlowUpdated.excalidraw) shows the same flow as a drawing. Open it on [excalidraw.com](https://excalidraw.com).
+![Flowchart of one HygieneMojo run: Maven starts the check, settings are read, every built-in and custom check runs, disabled, baseline and waived findings are dropped, severities are adjusted, findings are printed and written as reports, and the build continues or fails](docs/flow.svg)
+
+The drawing is [docs/flow.excalidraw](docs/flow.excalidraw). Open it on [excalidraw.com](https://excalidraw.com) to edit it, and keep `docs/flow.svg` in sync with it after a change.
 
 ```text
 mvn hygiene:check   (or any build reaching the validate phase)
