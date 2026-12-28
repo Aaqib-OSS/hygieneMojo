@@ -2,7 +2,7 @@
 
 **Severity:** ERROR · **Default:** off, turn it on with `-Dhygiene.scanCommitHistory=true` · **Validator:** `CommitHistoryValidator`
 
-A commit of your branch added a secret, and a later one removed it. The files are clean, but the commit isn't. Only commits that are not on `baselineBranch` (`main`) yet are checked.
+A commit of your branch added a secret, and a later one removed it. The files are clean, but the commit isn't. Only commits that are not on `baselineBranch` (`main`) yet are checked. A file that is sensitive by name, such as `server.pem`, `id_rsa`, `app.p12` or `.env`, is also reported when a commit added it and a later one removed it, even if its content matches no secret pattern.
 
 ## Why it matters
 
@@ -57,3 +57,4 @@ It needs the history. GitHub's checkout action fetches one commit by default, so
 ## Accept a finding or turn the rule off
 
 To accept one finding until a date, add a [waiver](../existing-projects.md#waivers) with `"ruleId": "HM-SEC-004"`. To turn the rule off, use `-Dhygiene.disabledRules=HM-SEC-004` or `<disabledRules>` in the [pom](../configuration.md).
+ 
