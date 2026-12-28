@@ -127,25 +127,25 @@ public class HygieneMojo extends AbstractMojo {
     @Parameter(property = "hygiene.todoThreshold", defaultValue = "20")
     private int todoThreshold;
 
-    @Parameter
+    @Parameter(property = "hygiene.additionalScannedExtensions")
     private List<String> additionalScannedExtensions = new ArrayList<>();
 
-    @Parameter
+    @Parameter(property = "hygiene.additionalSensitiveFilenames")
     private List<String> additionalSensitiveFilenames = new ArrayList<>();
 
-    @Parameter
+    @Parameter(property = "hygiene.additionalSensitiveExtensions")
     private List<String> additionalSensitiveExtensions = new ArrayList<>();
 
-    @Parameter
+    @Parameter(property = "hygiene.readmeCandidates")
     private List<String> readmeCandidates = new ArrayList<>();
 
-    @Parameter
+    @Parameter(property = "hygiene.licenseCandidates")
     private List<String> licenseCandidates = new ArrayList<>();
 
-    @Parameter
+    @Parameter(property = "hygiene.additionalSkipDirectories")
     private List<String> additionalSkipDirectories = new ArrayList<>();
 
-    @Parameter
+    @Parameter(property = "hygiene.additionalRequiredGitignorePatterns")
     private List<String> additionalRequiredGitignorePatterns = new ArrayList<>();
 
     @Parameter(property = "hygiene.validateCommits", defaultValue = "false")
@@ -154,7 +154,7 @@ public class HygieneMojo extends AbstractMojo {
     @Parameter(property = "hygiene.commitCheckCount", defaultValue = "20")
     private int commitCheckCount;
 
-    @Parameter
+    @Parameter(property = "hygiene.allowedCommitTypes")
     private List<String> allowedCommitTypes = new ArrayList<>();
 
     @Parameter(property = "hygiene.entropyDetection", defaultValue = "true")
@@ -169,10 +169,10 @@ public class HygieneMojo extends AbstractMojo {
     @Parameter(property = "hygiene.validateLicenses", defaultValue = "false")
     private boolean validateLicenses;
 
-    @Parameter
+    @Parameter(property = "hygiene.allowedLicenses")
     private List<String> allowedLicenses = new ArrayList<>();
 
-    @Parameter
+    @Parameter(property = "hygiene.deniedLicenses")
     private List<String> deniedLicenses = new ArrayList<>();
 
     @Parameter(property = "hygiene.checkVulnerabilities", defaultValue = "false")
