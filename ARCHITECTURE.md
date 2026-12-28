@@ -272,6 +272,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-SRC-003` | TodoCommentValidator (opt-in) | root | source files | INFO / WARNING |
 | `HM-SRC-004` | HiddenCharacterValidator | root | source and text files | ERROR / WARNING |
 | `HM-SRC-005` | SourceSuppressionValidator (opt-in) | root | Java/Kotlin sources and comments, including tests | WARNING |
+| `HM-SRC-007` | LookAlikeLetterValidator | root | names in `*.java`, including tests | WARNING |
 | `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties | WARNING / INFO |
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
 | `HM-SCM-001` | ConventionalCommitValidator (opt-in) | root | `git log` | WARNING / INFO |
@@ -368,6 +369,10 @@ Regex matches are high-confidence and fail the build. Entropy is probabilistic (
 * Zero-width and blank characters, a WARNING, because they often come from copy and paste. Joiners are left out, since emoji and several languages need them.
 
 The names of all files are checked too, with the rules for code. A folder is reported once and not for every file in it.
+
+## Look-Alike Letters
+
+`LookAlikeLetterValidator` skips comments and texts and splits the rest of a Java file into names. A name is reported when it has Latin letters and a group of Cyrillic or Greek letters that all look like Latin ones. If one letter of the group is clearly from the other alphabet, as in `get` followed by a Russian word, everybody can see it and nothing is reported.
 
 ## AI Agent Files
 

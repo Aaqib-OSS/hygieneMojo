@@ -27,6 +27,7 @@ import io.github.hygienelabs.hygiene.validator.HygieneValidator;
 import io.github.hygienelabs.hygiene.validator.JavaVersionConsistencyValidator;
 import io.github.hygienelabs.hygiene.validator.LargeFileValidator;
 import io.github.hygienelabs.hygiene.validator.LicenseComplianceValidator;
+import io.github.hygienelabs.hygiene.validator.LookAlikeLetterValidator;
 import io.github.hygienelabs.hygiene.validator.MergeConflictValidator;
 import io.github.hygienelabs.hygiene.validator.MigrationValidator;
 import io.github.hygienelabs.hygiene.validator.PluginVersionPinningValidator;
@@ -78,7 +79,7 @@ public class HygieneMojo extends AbstractMojo {
     // the findings of these depend on nothing but the line they point at. a pom finding can be caused
     // by a change somewhere else, a property for example, so those count for the whole file
     private static final Set<String> LINE_RULES = Set.of(
-            "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004");
+            "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004", "HM-SRC-007");
 
     // a vulnerability can be published against a pom nobody touched, HM-SRC-003 summarizes the whole project,
     // and the others compare with the branch themselves
@@ -393,6 +394,7 @@ public class HygieneMojo extends AbstractMojo {
                 new CommitHistoryValidator(),
                 new MigrationValidator(),
                 new HiddenCharacterValidator(),
+                new LookAlikeLetterValidator(),
                 new AgentConfigValidator(),
                 new ReadmeVersionValidator()
         );
