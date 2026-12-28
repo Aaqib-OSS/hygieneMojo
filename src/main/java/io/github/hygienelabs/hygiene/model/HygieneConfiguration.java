@@ -9,12 +9,12 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public final class HygieneConfiguration {
-    private List<String> additionalScannedExtensions        = new ArrayList<>();
-    private List<String> additionalSensitiveFilenames       = new ArrayList<>();
-    private List<String> additionalSensitiveExtensions      = new ArrayList<>();
-    private List<String> readmeCandidates                   = new ArrayList<>();
-    private List<String> licenseCandidates                  = new ArrayList<>();
-    private List<String> additionalSkipDirectories          = new ArrayList<>();
+    private List<String> additionalScannedExtensions = new ArrayList<>();
+    private List<String> additionalSensitiveFilenames = new ArrayList<>();
+    private List<String> additionalSensitiveExtensions = new ArrayList<>();
+    private List<String> readmeCandidates = new ArrayList<>();
+    private List<String> licenseCandidates = new ArrayList<>();
+    private List<String> additionalSkipDirectories = new ArrayList<>();
     private List<String> additionalRequiredGitignorePatterns = new ArrayList<>();
     private int todoThreshold = 20;
     private Integer suppressWarningsLimit;

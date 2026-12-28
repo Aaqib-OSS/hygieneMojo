@@ -64,8 +64,8 @@ public final class SensitiveFileValidator implements HygieneValidator {
     public List<Finding> validate(ValidationContext context) {
         HygieneConfiguration cfg = context.getConfiguration();
 
-        Set<String> sensitiveFilenames  = HygieneConfiguration.merge(
-                DEFAULT_SENSITIVE_FILENAMES,  lower(cfg.getAdditionalSensitiveFilenames()));
+        Set<String> sensitiveFilenames = HygieneConfiguration.merge(
+                DEFAULT_SENSITIVE_FILENAMES, lower(cfg.getAdditionalSensitiveFilenames()));
         List<String> userExtensions = lower(cfg.getAdditionalSensitiveExtensions());
         Set<String> sensitiveExtensions = HygieneConfiguration.merge(
                 DEFAULT_SENSITIVE_EXTENSIONS, userExtensions);

@@ -25,7 +25,7 @@ final class DeclaredVersions {
 
     // an entry in dependency management has no effect until something uses it
     record Declared(String kind, String groupId, String artifactId, String version,
-                    boolean used, FindingLocation location) {
+            boolean used, FindingLocation location) {
 
         String coordinates() {
             return groupId + ":" + artifactId + ":" + version;
@@ -87,7 +87,7 @@ final class DeclaredVersions {
 
     private static void addPlugin(List<Declared> result, Set<String> pluginDependencies,
                                   ValidationContext context, MavenProject project, Plugin plugin,
-            boolean used) {
+                                  boolean used) {
         Declared pluginDeclared = new Declared("plugin", PomModels.interpolate(project, plugin.getGroupId()),
                 PomModels.interpolate(project, plugin.getArtifactId()),
                 PomModels.interpolate(project, plugin.getVersion()), used,
@@ -127,7 +127,7 @@ final class DeclaredVersions {
             if (profile.getDependencyManagement() != null) {
                 for (Dependency dep : profile.getDependencyManagement().getDependencies()) {
                     result.add(inProfile(context, profile, "import".equals(dep.getScope())
-                                    ? "imported BOM" : "managed dependency", dep.getGroupId(),
+                            ? "imported BOM" : "managed dependency", dep.getGroupId(),
                             dep.getArtifactId(), dep.getVersion(), dep));
                 }
             }
@@ -156,8 +156,8 @@ final class DeclaredVersions {
 
     // those are checked with the version that is really used
     private static boolean isDependency(MavenProject project, Dependency managed) {
-        return project.getDependencies().stream().anyMatch(d ->
-                d.getArtifactId().equals(PomModels.interpolate(project, managed.getArtifactId()))
+        return project.getDependencies().stream()
+                .anyMatch(d -> d.getArtifactId().equals(PomModels.interpolate(project, managed.getArtifactId()))
                         && d.getGroupId().equals(PomModels.interpolate(project, managed.getGroupId())));
     }
 

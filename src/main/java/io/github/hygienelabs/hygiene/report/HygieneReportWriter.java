@@ -43,7 +43,8 @@ public final class HygieneReportWriter {
         sb.append("  \"project\": ").append(Json.quote(
                 report.getProjectGroupId() + ":"
                         + report.getProjectArtifactId() + ":"
-                        + report.getProjectVersion())).append(",\n");
+                        + report.getProjectVersion()))
+                .append(",\n");
 
         sb.append("  \"timestamp\": ").append(Json.quote(report.getTimestamp().toString())).append(",\n");
         sb.append("  \"passed\": ").append(report.isPassed()).append(",\n");
@@ -71,7 +72,7 @@ public final class HygieneReportWriter {
                     sb.append(",\n      \"location\": {\"file\": ").append(Json.quote(loc.filePath()));
                     if (loc.hasRegion()) {
                         sb.append(", \"startLine\": ").append(loc.startLine())
-                          .append(", \"endLine\": ").append(loc.endLine());
+                                .append(", \"endLine\": ").append(loc.endLine());
                     }
                     sb.append("}");
                 }

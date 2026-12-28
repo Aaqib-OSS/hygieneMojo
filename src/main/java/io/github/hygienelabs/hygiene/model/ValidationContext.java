@@ -13,8 +13,8 @@ import java.util.Objects;
  * created for every module execution.
  */
 public final class ValidationContext {
-    private final MavenProject       project;
-    private final int                maxFileSizeMb;
+    private final MavenProject project;
+    private final int maxFileSizeMb;
     private final HygieneConfiguration configuration;
     private final boolean executionRoot;
     private final File localRepositoryDir;
@@ -22,9 +22,9 @@ public final class ValidationContext {
     private final boolean offline;
 
     private ValidationContext(Builder builder) {
-        this.project       = Objects.requireNonNull(builder.project,        "project must not be null");
+        this.project = Objects.requireNonNull(builder.project, "project must not be null");
         this.maxFileSizeMb = builder.maxFileSizeMb;
-        this.configuration = Objects.requireNonNull(builder.configuration,  "configuration must not be null");
+        this.configuration = Objects.requireNonNull(builder.configuration, "configuration must not be null");
         this.executionRoot = builder.executionRoot;
         this.localRepositoryDir = builder.localRepositoryDir;
         this.reactorProjects = builder.reactorProjects;
@@ -160,13 +160,13 @@ public final class ValidationContext {
      * repository, no reactor projects and online.
      */
     public static final class Builder {
-        private MavenProject         project;
-        private int                  maxFileSizeMb = 10;
+        private MavenProject project;
+        private int maxFileSizeMb = 10;
         private HygieneConfiguration configuration = new HygieneConfiguration();
-        private boolean              executionRoot = true;
-        private File                 localRepositoryDir;
-        private List<MavenProject>   reactorProjects = List.of();
-        private boolean              offline;
+        private boolean executionRoot = true;
+        private File localRepositoryDir;
+        private List<MavenProject> reactorProjects = List.of();
+        private boolean offline;
 
         private Builder() {}
 

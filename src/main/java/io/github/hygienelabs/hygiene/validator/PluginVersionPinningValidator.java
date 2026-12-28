@@ -157,8 +157,8 @@ public final class PluginVersionPinningValidator implements HygieneValidator {
                 getClass().getSimpleName(),
                 "Plugin without explicit version: " + ga + where
                         + (fromMaven
-                            ? " — version is inherited from the Maven distribution and changes when Maven is upgraded."
-                            : " — Maven resolves whatever is newest, pin the version for reproducible builds."),
+                                ? " — version is inherited from the Maven distribution and changes when Maven is upgraded."
+                                : " — Maven resolves whatever is newest, pin the version for reproducible builds."),
                 RULE_ID,
                 PomLocations.of(context, locationElement, "")
         );

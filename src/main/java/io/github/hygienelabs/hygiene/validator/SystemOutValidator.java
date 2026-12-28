@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class SystemOutValidator implements HygieneValidator{
+public class SystemOutValidator implements HygieneValidator {
 
     private static final Set<String> SCANNED_EXTENSIONS = Set.of(".java");
 
@@ -39,22 +39,22 @@ public class SystemOutValidator implements HygieneValidator{
         File[] entries = ValidatorFileUtils.listWithoutLinks(directory);
         if (entries == null) return;
 
-        for(File entry : entries){
-            if(entry.isDirectory()){
-                if(ValidatorFileUtils.shouldSkipDirectory(entry, context)) continue;
+        for (File entry : entries) {
+            if (entry.isDirectory()) {
+                if (ValidatorFileUtils.shouldSkipDirectory(entry, context)) continue;
                 if (ValidatorFileUtils.isTestSourceDirectory(projectRoot, entry)) continue;
                 scanDirectory(projectRoot, entry, findings, context);
-            } else if (ValidatorFileUtils.hasExtension(entry.getName(), SCANNED_EXTENSIONS)){
+            } else if (ValidatorFileUtils.hasExtension(entry.getName(), SCANNED_EXTENSIONS)) {
                 scanFile(projectRoot, entry, findings);
             }
         }
     }
 
-    private void scanFile(File projectRoot, File file, List<Finding> findings){
+    private void scanFile(File projectRoot, File file, List<Finding> findings) {
         List<String> lines = ValidatorFileUtils.readLinesSilently(file);
         State state = State.CODE;
 
-        for(int i = 0 ; i < lines.size(); i++){
+        for (int i = 0; i < lines.size(); i++) {
             StringBuilder code = new StringBuilder();
             state = appendCode(lines.get(i), state, code);
 
@@ -62,12 +62,12 @@ public class SystemOutValidator implements HygieneValidator{
             if (m.find()) {
                 String call = m.group().replaceAll("\\s+", "");
                 findings.add(Finding.of(Severity.WARNING,
-                    getClass().getSimpleName(),
-                    "Console output call detected: "
-                        + file.getAbsolutePath() + ":" + (i + 1)
-                        + " — '" + call + "' should be replaced with a logger.",
-                    "HM-SRC-002",
-                    FindingLocation.at(ValidatorFileUtils.relativePath(projectRoot, file), i + 1)
+                        getClass().getSimpleName(),
+                        "Console output call detected: "
+                                + file.getAbsolutePath() + ":" + (i + 1)
+                                + " — '" + call + "' should be replaced with a logger.",
+                        "HM-SRC-002",
+                        FindingLocation.at(ValidatorFileUtils.relativePath(projectRoot, file), i + 1)
                 ));
             }
         }
@@ -126,4 +126,3 @@ public class SystemOutValidator implements HygieneValidator{
         return line.length();
     }
 }
-

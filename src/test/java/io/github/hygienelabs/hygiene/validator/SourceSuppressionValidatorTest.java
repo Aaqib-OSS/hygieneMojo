@@ -106,8 +106,8 @@ class SourceSuppressionValidatorTest {
         assertThat(validator.validate(context(root, cfg))).isEmpty();
 
         cfg.setSuppressWarningsLimit(0);
-        assertThat(validator.validate(context(root, cfg))).singleElement().satisfies(f ->
-                assertThat(f.message()).contains("1 @SuppressWarnings annotation found (limit: 0)"));
+        assertThat(validator.validate(context(root, cfg))).singleElement()
+                .satisfies(f -> assertThat(f.message()).contains("1 @SuppressWarnings annotation found (limit: 0)"));
     }
 
     @Test
@@ -150,7 +150,7 @@ class SourceSuppressionValidatorTest {
         cfg.setBaseline(true);
         cfg.setSuppressWarningsLimit(0);
 
-        assertThat(validator.validate(context(root, cfg))).singleElement().satisfies(f ->
-                assertThat(f.message()).contains("1 new @SuppressWarnings annotation found (limit: 0)"));
+        assertThat(validator.validate(context(root, cfg))).singleElement()
+                .satisfies(f -> assertThat(f.message()).contains("1 new @SuppressWarnings annotation found (limit: 0)"));
     }
 }

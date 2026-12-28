@@ -33,8 +33,8 @@ import io.github.hygienelabs.hygiene.validator.PluginVersionPinningValidator;
 import io.github.hygienelabs.hygiene.validator.ReadmeVersionValidator;
 import io.github.hygienelabs.hygiene.validator.SbomExistenceValidator;
 import io.github.hygienelabs.hygiene.validator.SensitiveFileValidator;
-import io.github.hygienelabs.hygiene.validator.SourceSuppressionValidator;
 import io.github.hygienelabs.hygiene.validator.SnapshotDependencyValidator;
+import io.github.hygienelabs.hygiene.validator.SourceSuppressionValidator;
 import io.github.hygienelabs.hygiene.validator.SystemOutValidator;
 import io.github.hygienelabs.hygiene.validator.TodoCommentValidator;
 import io.github.hygienelabs.hygiene.validator.ValidationScope;
@@ -610,15 +610,15 @@ public class HygieneMojo extends AbstractMojo {
 
         for (Finding f : findings) {
             switch (f.severity()) {
-                case INFO    -> getLog().info("  "  + f.toLogLine());
-                case WARNING -> getLog().warn("  "  + f.toLogLine());
-                case ERROR   -> getLog().error("  " + f.toLogLine());
+                case INFO -> getLog().info("  " + f.toLogLine());
+                case WARNING -> getLog().warn("  " + f.toLogLine());
+                case ERROR -> getLog().error("  " + f.toLogLine());
             }
         }
 
-        long errors   = findings.stream().filter(f -> f.severity() == Severity.ERROR).count();
+        long errors = findings.stream().filter(f -> f.severity() == Severity.ERROR).count();
         long warnings = findings.stream().filter(f -> f.severity() == Severity.WARNING).count();
-        long infos    = findings.stream().filter(f -> f.severity() == Severity.INFO).count();
+        long infos = findings.stream().filter(f -> f.severity() == Severity.INFO).count();
 
         getLog().info("──────────────────────────────────────────");
         getLog().info(String.format("  Summary: %d error(s)  %d warning(s)  %d info(s)",
@@ -628,7 +628,7 @@ public class HygieneMojo extends AbstractMojo {
     }
 
     private void enforcePolicy(List<Finding> findings) throws MojoFailureException {
-        boolean hasErrors   = findings.stream().anyMatch(f -> f.severity() == Severity.ERROR);
+        boolean hasErrors = findings.stream().anyMatch(f -> f.severity() == Severity.ERROR);
         boolean hasWarnings = findings.stream().anyMatch(f -> f.severity() == Severity.WARNING);
 
         if (failOnError && hasErrors) {

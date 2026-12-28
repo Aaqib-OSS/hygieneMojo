@@ -29,6 +29,8 @@ public final class SarifReportWriter {
 
     record Rule(String name, String description, Severity defaultSeverity) {}
 
+    // one line for each rule, also when it is long
+    // @formatter:off
     static final Map<String, Rule> RULES = Map.ofEntries(
             Map.entry("HM-GOV-001", new Rule("MissingReadme", "README file is missing", Severity.WARNING)),
             Map.entry("HM-GOV-002", new Rule("MissingLicense", "LICENSE file is missing", Severity.WARNING)),
@@ -66,6 +68,7 @@ public final class SarifReportWriter {
             Map.entry("HM-DB-003", new Rule("OutOfOrderMigration", "New migration has a lower version than a merged one", Severity.WARNING)),
             Map.entry("HM-SCM-001", new Rule("NonConventionalCommit", "Commit message does not follow Conventional Commits", Severity.WARNING))
     );
+    // @formatter:on
 
     private SarifReportWriter() {}
 
@@ -161,15 +164,15 @@ public final class SarifReportWriter {
 
         StringBuilder sb = new StringBuilder();
         sb.append("{\"ruleId\": ").append(Json.quote(ruleId(f)))
-          .append(", \"ruleIndex\": ").append(index)
-          .append(", \"level\": ").append(Json.quote(level(f.severity())))
-          .append(", \"message\": {\"text\": ").append(Json.quote(f.message())).append("}")
-          .append(", \"locations\": [{\"physicalLocation\": {\"artifactLocation\": {\"uri\": ")
-          .append(Json.quote(artifactUri(loc.filePath(), projectRoot, sourceRoot)))
-          .append(", \"uriBaseId\": \"%SRCROOT%\"}");
+                .append(", \"ruleIndex\": ").append(index)
+                .append(", \"level\": ").append(Json.quote(level(f.severity())))
+                .append(", \"message\": {\"text\": ").append(Json.quote(f.message())).append("}")
+                .append(", \"locations\": [{\"physicalLocation\": {\"artifactLocation\": {\"uri\": ")
+                .append(Json.quote(artifactUri(loc.filePath(), projectRoot, sourceRoot)))
+                .append(", \"uriBaseId\": \"%SRCROOT%\"}");
         if (loc.hasRegion()) {
             sb.append(", \"region\": {\"startLine\": ").append(loc.startLine())
-              .append(", \"endLine\": ").append(loc.endLine()).append("}");
+                    .append(", \"endLine\": ").append(loc.endLine()).append("}");
         }
         sb.append("}}]}");
         return sb.toString();

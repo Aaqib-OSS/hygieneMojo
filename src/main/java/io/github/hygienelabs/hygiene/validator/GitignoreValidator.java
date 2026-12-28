@@ -44,7 +44,8 @@ public final class GitignoreValidator implements HygieneValidator {
                     List.of("application-local.properties", "application-local.yml"),
                     List.of("application-local.properties", "application-local.yml",
                             "src/main/resources/application-local.properties",
-                            "src/main/resources/application-local.yml"), Severity.INFO)
+                            "src/main/resources/application-local.yml"),
+                    Severity.INFO)
     );
 
     @Override
@@ -132,7 +133,7 @@ public final class GitignoreValidator implements HygieneValidator {
         for (Path folder = module; !folder.equals(root); folder = folder.getParent()) {
             if (Files.isRegularFile(folder.resolve(".gitignore"))
                     && GitignorePatterns.parse(ValidatorFileUtils.readGitignoreLines(folder.toFile()))
-                    .isIgnored(relative(folder, target))) {
+                            .isIgnored(relative(folder, target))) {
                 return true;
             }
         }
@@ -161,7 +162,7 @@ public final class GitignoreValidator implements HygieneValidator {
     private static String normalizeEntry(String pattern) {
         String trimmed = pattern.trim();
         if (trimmed.startsWith("./")) trimmed = trimmed.substring(2);
-        if (trimmed.startsWith("/"))  trimmed = trimmed.substring(1);
+        if (trimmed.startsWith("/")) trimmed = trimmed.substring(1);
         return trimmed;
     }
 }
