@@ -163,21 +163,24 @@ class BuildRecordingTest {
     }
 
     @Test
-    void knowsWhichGoalRanAtATime() throws Exception {
+    void knowsWhichGoalsCanHaveWrittenAFile() throws Exception {
         try (BuildRecording recording = BuildRecording.start()) {
             Instant before = Instant.now().minusSeconds(1);
             recording.goalStarted(GENERATE);
-            Thread.sleep(20);
+            Instant started = Instant.now();
+            Thread.sleep(50);
             Instant during = Instant.now();
-            Thread.sleep(20);
+            Thread.sleep(50);
             recording.goalEnded();
             // this one never ends
             recording.goalStarted(COMPILE);
             recording.stop(places);
 
-            assertThat(recording.goalsAt(before)).isEmpty();
-            assertThat(recording.goalsAt(during)).containsExactly(GENERATE);
-            assertThat(recording.goalsAt(Instant.now().plusSeconds(60))).containsExactly(COMPILE);
+            assertThat(recording.goalsThatWrote(before)).isEmpty();
+            // the clock of the files can be behind
+            assertThat(recording.goalsThatWrote(started.minusMillis(16))).containsExactly(GENERATE);
+            assertThat(recording.goalsThatWrote(during)).containsExactly(GENERATE);
+            assertThat(recording.goalsThatWrote(Instant.now().plusSeconds(60))).containsExactly(COMPILE);
         }
     }
 

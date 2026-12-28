@@ -54,12 +54,19 @@ public final class BuildRecording implements AutoCloseable {
     // threads of the jdk that everybody uses. who made them says nothing about who works on them now
     private static final String SHARED_THREADS = "ForkJoinPool";
 
+    // linux and windows take the time of a file from a clock that is up to 16 milliseconds behind
+    private static final Duration FILE_CLOCK = Duration.ofMillis(20);
+
     private record Change(long number, long thread, Instant at, Goal goal) {}
 
     // alive are the threads at the end of the goal, sorted
     private record Run(Goal goal, long thread, Instant from, Instant to, long[] alive) {
         boolean covers(Instant time) {
-            return !time.isBefore(from) && !time.isAfter(to);
+            return overlaps(time, time);
+        }
+
+        boolean overlaps(Instant first, Instant last) {
+            return !last.isBefore(from) && !first.isAfter(to);
         }
 
         // a new thread only gets into the recording when it begins to run, a short goal can be over by then
@@ -218,7 +225,7 @@ public final class BuildRecording implements AutoCloseable {
         while (!goalThreads.contains(thread)) {
             Start start = starts.get(thread);
             if (start == null || start.name() == null || start.name().startsWith(SHARED_THREADS)) {
-                return goalsAt(moment.at());
+                return goalsBetween(moment.at(), moment.at());
             }
             for (Run run : runs) {
                 if (run.thread() == start.parent() && run.made(thread, start.at())) return List.of(run.goal());
@@ -234,9 +241,13 @@ public final class BuildRecording implements AutoCloseable {
         return complete;
     }
 
-    // the goals that ran at a time
-    public List<Goal> goalsAt(Instant time) {
-        return runs.stream().filter(run -> run.covers(time)).map(Run::goal)
+    // the goals that can have written a file with this time
+    public List<Goal> goalsThatWrote(Instant fileTime) {
+        return goalsBetween(fileTime, fileTime.plus(FILE_CLOCK));
+    }
+
+    private List<Goal> goalsBetween(Instant first, Instant last) {
+        return runs.stream().filter(run -> run.overlaps(first, last)).map(Run::goal)
                 .distinct().sorted(Comparator.comparing(Goal::toString)).toList();
     }
 

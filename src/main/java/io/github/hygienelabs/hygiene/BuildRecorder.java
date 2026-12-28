@@ -30,7 +30,7 @@ import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -287,8 +287,10 @@ public class BuildRecorder extends AbstractMavenLifecycleParticipant {
         // the goals that ran when the file got its content
         private List<Goal> goalsThatChanged(Path file) {
             try {
-                Instant changed = Files.getLastModifiedTime(file).toInstant();
-                return recording.goalsAt(changed);
+                BasicFileAttributes times = Files.readAttributes(file, BasicFileAttributes.class);
+                // on windows, a copy has the time of the original, only its creation is new
+                boolean copied = times.creationTime().compareTo(times.lastModifiedTime()) > 0;
+                return recording.goalsThatWrote((copied ? times.creationTime() : times.lastModifiedTime()).toInstant());
             } catch (IOException e) {
                 // it is deleted
                 return List.of();
