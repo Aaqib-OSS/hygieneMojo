@@ -75,12 +75,12 @@ class SystemOutValidatorTest {
     @Test
     void methodReferenceAppendAndWriteAreReported() throws Exception {
         write(root, "src/main/java/A.java", String.join("\n",
-            "class A { void f(java.util.List<String> names) {",
-            "  names.forEach(System.out::println);",
-            "  System.out.append(\"done\");",
-            "  System.err.write(33);",
-            "  System.out.println(\"done\");",
-            "} }"));
+                "class A { void f(java.util.List<String> names) {",
+                "  names.forEach(System.out::println);",
+                "  System.out.append(\"done\");",
+                "  System.err.write(33);",
+                "  System.out.println(\"done\");",
+                "} }"));
 
         assertThat(validator.validate(context(root, enabled()))).hasSize(4)
                 .extracting(f -> f.location().startLine()).containsExactly(2, 3, 4, 5);
