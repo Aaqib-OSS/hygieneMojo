@@ -9,12 +9,12 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public final class HygieneConfiguration {
-    private List<String> additionalScannedExtensions        = new ArrayList<>();
-    private List<String> additionalSensitiveFilenames       = new ArrayList<>();
-    private List<String> additionalSensitiveExtensions      = new ArrayList<>();
-    private List<String> readmeCandidates                   = new ArrayList<>();
-    private List<String> licenseCandidates                  = new ArrayList<>();
-    private List<String> additionalSkipDirectories          = new ArrayList<>();
+    private List<String> additionalScannedExtensions = new ArrayList<>();
+    private List<String> additionalSensitiveFilenames = new ArrayList<>();
+    private List<String> additionalSensitiveExtensions = new ArrayList<>();
+    private List<String> readmeCandidates = new ArrayList<>();
+    private List<String> licenseCandidates = new ArrayList<>();
+    private List<String> additionalSkipDirectories = new ArrayList<>();
     private List<String> additionalRequiredGitignorePatterns = new ArrayList<>();
     private int todoThreshold = 20;
     private Integer suppressWarningsLimit;
@@ -37,6 +37,7 @@ public final class HygieneConfiguration {
     private boolean validateSbom = false;
     private boolean checkSystemOut = false;
     private boolean checkTodos = false;
+    private boolean checkExistingHelpers = false;
     private Set<String> disabledRules = Set.of();
     private boolean scanCommitHistory = false;
     private boolean checkMigrations = false;
@@ -87,31 +88,31 @@ public final class HygieneConfiguration {
     }
 
     public void setAdditionalScannedExtensions(List<String> v) {
-        this.additionalScannedExtensions = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.additionalScannedExtensions = stripped(v);
     }
 
     public void setAdditionalSensitiveFilenames(List<String> v) {
-        this.additionalSensitiveFilenames = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.additionalSensitiveFilenames = stripped(v);
     }
 
     public void setAdditionalSensitiveExtensions(List<String> v) {
-        this.additionalSensitiveExtensions = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.additionalSensitiveExtensions = stripped(v);
     }
 
     public void setReadmeCandidates(List<String> v) {
-        this.readmeCandidates = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.readmeCandidates = stripped(v);
     }
 
     public void setLicenseCandidates(List<String> v) {
-        this.licenseCandidates = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.licenseCandidates = stripped(v);
     }
 
     public void setAdditionalSkipDirectories(List<String> v) {
-        this.additionalSkipDirectories = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.additionalSkipDirectories = stripped(v);
     }
 
     public void setAdditionalRequiredGitignorePatterns(List<String> v) {
-        this.additionalRequiredGitignorePatterns = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.additionalRequiredGitignorePatterns = stripped(v);
     }
 
     public void setTodoThreshold(int v) {
@@ -155,7 +156,7 @@ public final class HygieneConfiguration {
     }
 
     public void setAllowedCommitTypes(List<String> v) {
-        this.allowedCommitTypes = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.allowedCommitTypes = stripped(v);
     }
 
     public boolean isEntropyDetection() {
@@ -188,7 +189,7 @@ public final class HygieneConfiguration {
     }
 
     public void setAllowedLicenses(List<String> v) {
-        this.allowedLicenses = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.allowedLicenses = stripped(v);
     }
 
     public List<String> getDeniedLicenses() {
@@ -196,7 +197,7 @@ public final class HygieneConfiguration {
     }
 
     public void setDeniedLicenses(List<String> v) {
-        this.deniedLicenses = v != null ? new ArrayList<>(v) : new ArrayList<>();
+        this.deniedLicenses = stripped(v);
     }
 
     public boolean isCheckVulnerabilities() {
@@ -279,6 +280,18 @@ public final class HygieneConfiguration {
         return disabledRules;
     }
 
+    private static List<String> stripped(List<String> values) {
+        List<String> result = new ArrayList<>();
+        if (values != null) {
+            for (String value : values) {
+                if (value != null && !value.isBlank()) {
+                    result.add(value.strip());
+                }
+            }
+        }
+        return result;
+    }
+
     public void setDisabledRules(List<String> v) {
         Set<String> ids = new TreeSet<>();
         if (v != null) {
@@ -295,6 +308,14 @@ public final class HygieneConfiguration {
 
     public void setScanCommitHistory(boolean v) {
         this.scanCommitHistory = v;
+    }
+
+    public boolean isCheckExistingHelpers() {
+        return checkExistingHelpers;
+    }
+
+    public void setCheckExistingHelpers(boolean v) {
+        this.checkExistingHelpers = v;
     }
 
     public boolean isCheckMigrations() {

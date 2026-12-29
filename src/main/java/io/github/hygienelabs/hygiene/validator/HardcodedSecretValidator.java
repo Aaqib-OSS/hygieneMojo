@@ -69,7 +69,7 @@ public final class HardcodedSecretValidator implements HygieneValidator {
         if (name.startsWith(".env.")) return !ValidatorFileUtils.hasExtension(name, ENV_TEMPLATES);
         return name.equals(".npmrc") || SecretPatterns.isDockerfile(name) || name.equals("Jenkinsfile")
                 || ValidatorFileUtils.hasExtension(name,
-                HygieneConfiguration.merge(DEFAULT_SCANNED_EXTENSIONS, cfg.getAdditionalScannedExtensions()))
+                        HygieneConfiguration.merge(DEFAULT_SCANNED_EXTENSIONS, cfg.getAdditionalScannedExtensions()))
                 || SecretPatterns.isMakefile(name);
     }
 

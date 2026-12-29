@@ -2,11 +2,11 @@ package io.github.hygienelabs.hygiene.validator;
 
 import io.github.hygienelabs.hygiene.TestGit;
 import io.github.hygienelabs.hygiene.TestProjects;
+import io.github.hygienelabs.hygiene.model.Finding;
 import io.github.hygienelabs.hygiene.model.HygieneConfiguration;
+import io.github.hygienelabs.hygiene.model.Severity;
 import io.github.hygienelabs.hygiene.model.ValidationContext;
 import org.apache.maven.project.MavenProject;
-import io.github.hygienelabs.hygiene.model.Finding;
-import io.github.hygienelabs.hygiene.model.Severity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;

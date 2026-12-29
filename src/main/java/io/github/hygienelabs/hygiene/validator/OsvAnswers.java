@@ -40,7 +40,7 @@ final class OsvAnswers {
 
     // only packages with vulnerabilities are in the result, like OsvClient.query
     static Map<OsvClient.Package, List<OsvClient.Vuln>> get(ConcurrentMap<String, CompletableFuture<List<String[]>>> answers,
-                                                           String baseUrl, List<OsvClient.Package> packages, Lookup lookup)
+                                                            String baseUrl, List<OsvClient.Package> packages, Lookup lookup)
             throws IOException, InterruptedException {
         // with mvn -T several modules ask at the same time: the first one asks osv, the others wait for its answer
         Map<OsvClient.Package, CompletableFuture<List<String[]>>> all = new LinkedHashMap<>();

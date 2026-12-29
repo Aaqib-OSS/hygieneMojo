@@ -26,10 +26,10 @@ public final class JavaVersionConsistencyValidator implements HygieneValidator {
 
         Plugin compiler = context.getProject().getPlugin(COMPILER_PLUGIN);
         Xpp3Dom config = compiler != null && compiler.getConfiguration() instanceof Xpp3Dom dom ? dom : null;
-        CompilerVersion source  = compilerVersion(config, props, "source");
-        CompilerVersion target  = compilerVersion(config, props, "target");
+        CompilerVersion source = compilerVersion(config, props, "source");
+        CompilerVersion target = compilerVersion(config, props, "target");
         CompilerVersion release = compilerVersion(config, props, "release");
-        String java    = normalize(props.getProperty(PROP_JAVA));
+        String java = normalize(props.getProperty(PROP_JAVA));
 
         List<Finding> findings = new ArrayList<>();
 
