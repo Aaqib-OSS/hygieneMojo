@@ -12,14 +12,20 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.StandardProtocolFamily;
 import java.net.URI;
+import java.net.UnixDomainSocketAddress;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
+import java.nio.channels.ServerSocketChannel;
+import java.nio.channels.SocketChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 
 import static io.github.hygienelabs.hygiene.TestProjects.write;
@@ -193,10 +199,40 @@ class BuildRecordingTest {
             localhost,             127.0.0.1,           54321, localhost
             my-computer,           127.0.1.1,           54321, localhost
             localhost,             0:0:0:0:0:0:0:1,     54321, localhost
-            [/var/run/docker.sock], [/var/run/docker.sock], 0, /var/run/docker.sock
             """)
     void namesAServer(String host, String address, int port, String expected) {
         assertThat(BuildRecording.server(host, address, port)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", textBlock = """
+            [/var/run/Docker.sock],                                 /var/run/Docker.sock
+            [C:\\Users\\me\\service.sock],                          C:\\Users\\me\\service.sock
+            [],                                                     null
+            null,                                                   null
+            [/tmp/socket_1234567],                                  null
+            [C:\\Users\\me\\AppData\\Local\\Temp\\socket_1234567],   null
+            """)
+    void leavesOutTheSocketsOfJavaItself(String address, String expected) {
+        assertThat(BuildRecording.socketFile(address)).isEqualTo(Optional.ofNullable(expected));
+    }
+
+    // up to java 21, the event has a text instead of the name
+    @Test
+    void namesTheFileOfASocket() throws Exception {
+        UnixDomainSocketAddress address = UnixDomainSocketAddress.of(home.resolve("A.sock"));
+        try (BuildRecording recording = BuildRecording.start();
+             ServerSocketChannel server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(address)) {
+            recording.goalStarted(GENERATE);
+            try (SocketChannel client = SocketChannel.open(address); SocketChannel other = server.accept()) {
+                client.write(ByteBuffer.wrap(new byte[]{1}));
+                other.read(ByteBuffer.allocate(1));
+            }
+            recording.goalEnded();
+
+            assertThat(stop(recording)).filteredOn(action -> action.kind() == Kind.SERVER)
+                    .containsExactly(action(Kind.SERVER, "~/A.sock", GENERATE));
+        }
     }
 
     private void writeAfter(CountDownLatch latch, String file) {

@@ -61,6 +61,11 @@ public final class BuildPlaces {
                 .map(this::name));
     }
 
+    // with the name that the plugin used, a link can lead to another file on each computer
+    Optional<String> socket(String path) {
+        return parse(path).map(file -> real(file).startsWith(root) ? name(real(file)) : belowHome(file));
+    }
+
     private boolean counts(Path file) {
         // the project itself can be in a folder for temporary files, on a build server for example
         boolean inProject = file.startsWith(root);

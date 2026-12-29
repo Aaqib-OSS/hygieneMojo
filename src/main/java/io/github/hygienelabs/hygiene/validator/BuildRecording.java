@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 
 /**
  * Records what happens in the JVM of Maven, with the Flight Recorder that is part of Java, and finds out which goal
@@ -39,10 +40,8 @@ public final class BuildRecording implements AutoCloseable {
     @Name("hygiene.Goal")
     @StackTrace(false)
     static final class GoalEvent extends Event {
+        // no name of the goal, java 17 can lose a text that several threads write at the same time
         long number;
-        // null when the goal has ended
-        String plugin;
-        String goal;
     }
 
     private static final List<String> FILES_AND_SERVERS =
@@ -54,9 +53,13 @@ public final class BuildRecording implements AutoCloseable {
     // threads of the jdk that everybody uses. who made them says nothing about who works on them now
     private static final String SHARED_THREADS = "ForkJoinPool";
 
+    // java has sockets of its own. on windows, each HttpClient wakes itself up with one
+    private static final Pattern SOCKET_OF_JAVA = Pattern.compile("(?:.*[/\\\\])?socket_\\d+");
+
     // linux and windows take the time of a file from a clock that is up to 16 milliseconds behind
     private static final Duration FILE_CLOCK = Duration.ofMillis(20);
 
+    // the goal is null when it has ended
     private record Change(long number, long thread, Instant at, Goal goal) {}
 
     // alive are the threads at the end of the goal, sorted
@@ -82,6 +85,8 @@ public final class BuildRecording implements AutoCloseable {
     private final Recording recording = new Recording();
     private final AtomicLong number = new AtomicLong();
     private final long mavenThread = Thread.currentThread().getId();
+    // the number of the event at the start of a goal
+    private final Map<Long, Goal> goalOfNumber = new ConcurrentHashMap<>();
     // the number of the event at the end of a goal, and the threads at that time
     private final Map<Long, long[]> alive = new ConcurrentHashMap<>();
     // in the order in which they ended
@@ -109,13 +114,15 @@ public final class BuildRecording implements AutoCloseable {
 
     // on the thread that the goal runs on
     public void goalStarted(Goal goal) {
-        change(number.getAndIncrement(), goal.plugin(), goal.name());
+        long start = number.getAndIncrement();
+        goalOfNumber.put(start, goal);
+        change(start);
     }
 
     public void goalEnded() {
         long end = number.getAndIncrement();
         alive.put(end, threads());
-        change(end, null, null);
+        change(end);
     }
 
     private static long[] threads() {
@@ -126,11 +133,9 @@ public final class BuildRecording implements AutoCloseable {
         return Arrays.stream(threads, 0, count).mapToLong(Thread::getId).sorted().toArray();
     }
 
-    private static void change(long number, String plugin, String goal) {
+    private static void change(long number) {
         GoalEvent event = new GoalEvent();
         event.number = number;
-        event.plugin = plugin;
-        event.goal = goal;
         event.commit();
     }
 
@@ -163,9 +168,8 @@ public final class BuildRecording implements AutoCloseable {
                 Instant at = event.getStartTime();
                 switch (event.getEventType().getName()) {
                     case "hygiene.Goal" -> {
-                        String plugin = event.getString("plugin");
-                        changes.add(new Change(event.getLong("number"), thread, at,
-                                plugin == null ? null : new Goal(plugin, event.getString("goal"))));
+                        long change = event.getLong("number");
+                        changes.add(new Change(change, thread, at, goalOfNumber.get(change)));
                     }
                     case THREADS -> {
                         RecordedThread started = event.getThread("thread");
@@ -173,8 +177,8 @@ public final class BuildRecording implements AutoCloseable {
                     }
                     case PROGRAMS -> Programs.in(event.getString("command"))
                             .forEach(program -> moments.add(new Moment(Kind.PROGRAM, program, thread, at)));
-                    case "jdk.SocketRead", "jdk.SocketWrite" -> moments.add(new Moment(Kind.SERVER,
-                            server(event.getString("host"), event.getString("address"), event.getInt("port")), thread, at));
+                    case "jdk.SocketRead", "jdk.SocketWrite" -> server(event, places)
+                            .ifPresent(server -> moments.add(new Moment(Kind.SERVER, server, thread, at)));
                     case "jdk.FileRead" -> file(event).flatMap(places::read)
                             .ifPresent(path -> moments.add(new Moment(Kind.READ, path, thread, at)));
                     case "jdk.FileWrite" -> file(event).flatMap(places::written)
@@ -260,12 +264,23 @@ public final class BuildRecording implements AutoCloseable {
         return thread == null ? -1 : thread.getJavaThreadId();
     }
 
+    private static Optional<String> server(RecordedEvent event, BuildPlaces places) {
+        String address = event.getString("address");
+        int port = event.getInt("port");
+        return port > 0 ? Optional.of(server(event.getString("host"), address, port))
+                : socketFile(address).flatMap(places::socket);
+    }
+
+    // a socket can be a file, such as the one of docker. the side that waits for others doesn't know a name
+    static Optional<String> socketFile(String address) {
+        String path = address == null ? "" : address.replaceAll("^\\[|]$", "");
+        return path.isEmpty() || SOCKET_OF_JAVA.matcher(path).matches() ? Optional.empty() : Optional.of(path);
+    }
+
     // what stays on this computer has a new port in every build
     static String server(String host, String address, int port) {
         if (address != null && address.matches("127\\..*|0:0:0:0:0:0:0:1(?:%.*)?|::1")) return "localhost";
         String name = host == null || host.isBlank() ? address : host.toLowerCase(Locale.ROOT);
-        // a socket that is a file, such as the one of docker
-        if (port <= 0) return String.valueOf(name).replaceAll("^\\[|]$", "");
         return (name != null && name.contains(":") ? "[" + name + "]" : name) + ":" + port;
     }
 }
