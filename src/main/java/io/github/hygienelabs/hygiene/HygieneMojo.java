@@ -71,6 +71,7 @@ import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.Set;
 
+/** Checks the repository itself for hygiene findings and fails the build on errors. */
 @Mojo(name = "check", defaultPhase = LifecyclePhase.VALIDATE, threadSafe = true)
 public class HygieneMojo extends AbstractMojo {
     private static final String DEFAULT_WAIVER_FILE = "hygiene-waivers.json";

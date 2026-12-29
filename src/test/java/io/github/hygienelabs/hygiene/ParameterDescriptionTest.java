@@ -13,6 +13,6 @@ class ParameterDescriptionTest {
         String descriptor =
                 Files.readString(Path.of("target/classes/META-INF/maven/plugin.xml"));
         assertThat(descriptor).contains("<description>Skip all checks.</description>");
-        assertThat(descriptor).doesNotContain("<description/>");
+        assertThat(descriptor).doesNotContain("<description></description>");
     }
 }
