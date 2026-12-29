@@ -53,14 +53,14 @@ Merge branch 'main' into feat/login
 
 ## How to fix it
 
-Write the type first, then the description: `feat: add login`. The accepted types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`. Set your own list with `"allowedCommitTypes": ["feat", "fix"]` in `hygiene.json`, or `-Dhygiene.allowedCommitTypes=feat,fix` on the command line.
+Write the type first, for example `feat`, `fix`, `docs` or `test`. `git commit --amend` changes the last message, as long as it isn't pushed. `allowedCommitTypes` sets the types that you accept, `commitCheckCount` (20) how many commits are checked.
 
 ## Good to know
 
-The check reads the commits already in your history, `-Dhygiene.commitCount=10` of them by default. It doesn't see the message you're about to write, so a bad subject only shows up on the next build. It reads the history of the repository Maven runs in, so in a shallow clone it sees fewer commits, and outside a git repository it reports nothing. A repository with no commits yet is fine too.
+If you squash pull requests, the title of the pull request becomes the message.
 
-It skips commits a bot wrote, like dependabot, renovate and the GitHub web editor.
+In [baseline mode](../existing-projects.md#baseline-mode), only the commits that your branch adds are checked.
 
 ## Accept a finding or turn the rule off
 
-To accept one finding, add its fingerprint to the baseline file, `hygiene-baseline.json`. See [Accept a finding](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/accept.md) for the file format. To turn the rule off, set `"disabledRules": ["HM-SCM-001"]` in `hygiene.json`, or `"severityOverrides": { "HM-SCM-001": "INFO" }` to keep it as a note.
+To accept one finding until a date, add a [waiver](../existing-projects.md#waivers) with `"ruleId": "HM-SCM-001"`. To turn the rule off, use `-Dhygiene.disabledRules=HM-SCM-001` or `<disabledRules>` in the [pom](../configuration.md).
