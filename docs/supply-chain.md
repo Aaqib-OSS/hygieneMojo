@@ -37,6 +37,8 @@ mvn hygiene:check -Dhygiene.checkVulnerabilities=true
 
 `validateSbom` checks that something else, such as [cyclonedx-maven-plugin](https://github.com/CycloneDX/cyclonedx-maven-plugin), generated a CycloneDX or SPDX file in `target/`. HygieneMojo does not generate one.
 
+It also looks into the finished jar and compares: a library that is in there but not in the SBOM is a WARNING, and so is another version ([`HM-GOV-007`](rules/HM-GOV-007.md)). If it is packed inside somebody else's jar, you can't change that, so it is only an INFO. It needs a CycloneDX file in JSON and the phase `verify`.
+
 ## What the plugins do
 
 A Maven plugin can do everything that you can do on your computer. HygieneMojo can record what each plugin does during the build: the servers it talks to, the programs it starts, the files it writes outside of `target`, and whether it reads places such as `~/.ssh` or `~/.aws`. You commit that as a list. When an update makes a plugin do more, the build fails and names it ([`HM-BLD-003`](rules/HM-BLD-003.md)).

@@ -18,6 +18,7 @@ import io.github.hygienelabs.hygiene.validator.CommitHistoryValidator;
 import io.github.hygienelabs.hygiene.validator.ConventionalCommitValidator;
 import io.github.hygienelabs.hygiene.validator.DependencyVersionPinningValidator;
 import io.github.hygienelabs.hygiene.validator.DuplicateDependencyValidator;
+import io.github.hygienelabs.hygiene.validator.ExistingHelperValidator;
 import io.github.hygienelabs.hygiene.validator.FileExistenceValidator;
 import io.github.hygienelabs.hygiene.validator.GitDiff;
 import io.github.hygienelabs.hygiene.validator.GitignoreValidator;
@@ -32,6 +33,7 @@ import io.github.hygienelabs.hygiene.validator.MergeConflictValidator;
 import io.github.hygienelabs.hygiene.validator.MigrationValidator;
 import io.github.hygienelabs.hygiene.validator.PluginVersionPinningValidator;
 import io.github.hygienelabs.hygiene.validator.ReadmeVersionValidator;
+import io.github.hygienelabs.hygiene.validator.SbomContentValidator;
 import io.github.hygienelabs.hygiene.validator.SbomExistenceValidator;
 import io.github.hygienelabs.hygiene.validator.SensitiveFileValidator;
 import io.github.hygienelabs.hygiene.validator.SourceSuppressionValidator;
@@ -289,7 +291,7 @@ public class HygieneMojo extends AbstractMojo {
     private boolean baseline;
 
     /**
-     * Branch to compare with, also for scanCommitHistory and checkMigrations.
+     * Branch to compare with, also for scanCommitHistory, checkMigrations and checkExistingHelpers.
      */
     @Parameter(property = "hygiene.baselineBranch", defaultValue = "main")
     private String baselineBranch;
@@ -335,6 +337,12 @@ public class HygieneMojo extends AbstractMojo {
      */
     @Parameter(property = "hygiene.disabledTestsLimit")
     private Integer disabledTestsLimit;
+
+    /**
+     * Report new methods that a library of the project already has.
+     */
+    @Parameter(property = "hygiene.checkExistingHelpers", defaultValue = "false")
+    private boolean checkExistingHelpers;
 
     /**
      * Rule IDs to turn off, custom rules included.
@@ -527,6 +535,7 @@ public class HygieneMojo extends AbstractMojo {
         cfg.setDisabledTestsLimit(disabledTestsLimit);
         cfg.setDisabledRules(disabledRules);
         cfg.setScanCommitHistory(scanCommitHistory);
+        cfg.setCheckExistingHelpers(checkExistingHelpers);
         cfg.setCheckMigrations(checkMigrations);
         cfg.setMigrationPath(migrationPath);
         return cfg;
@@ -552,9 +561,11 @@ public class HygieneMojo extends AbstractMojo {
                 new LicenseComplianceValidator(),
                 new VulnerabilityCheckValidator(),
                 new SbomExistenceValidator(),
+                new SbomContentValidator(),
                 new CommitHistoryValidator(),
                 new MigrationValidator(),
                 new HiddenCharacterValidator(),
+                new ExistingHelperValidator(),
                 new LookAlikeLetterValidator(),
                 new AgentConfigValidator(),
                 new ReadmeVersionValidator()

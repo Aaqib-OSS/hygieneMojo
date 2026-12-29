@@ -94,10 +94,11 @@ All checks run before the build result is decided, so one run shows every proble
 | Secrets in the history | `HM-SEC-004` | secrets that a later commit removed | `scanCommitHistory` |
 | Vulnerabilities | `HM-VLN-*` | known vulnerabilities and malicious packages | `checkVulnerabilities` |
 | Licenses | `HM-LIC-*` | denied, unknown or missing licenses | `validateLicenses` |
-| SBOM | `HM-GOV-004`, `005` | missing, unreadable or empty SBOM | `validateSbom` |
+| SBOM | `HM-GOV-004`, `005`, `007` | missing or empty SBOM, libraries in the jar that it doesn't list | `validateSbom` |
 | Maven plugins | `HM-BLD-003` | a plugin that talks to a new server, starts a new program, writes outside of `target` or reads your keys | `recordBuild` |
 | Database migrations | `HM-DB-*` | edited or colliding Flyway migrations | `checkMigrations` |
 | Commit messages | `HM-SCM-001` | commits that don't follow Conventional Commits | `validateCommits` |
+| Helpers that exist already | `HM-SRC-006` | an own `isBlank` although the project has Commons Lang | `checkExistingHelpers` |
 | Console output and TODOs | `HM-SRC-002`, `003` | `System.out` in main sources, too many TODO comments | `checkSystemOut`, `checkTodos` |
 
 The last column says whether the check is on by default, or which setting turns it on. [docs/rules.md](docs/rules.md) lists every rule with its severity and explains how the checks decide.
