@@ -88,7 +88,8 @@ public final class HiddenCharacterValidator implements HygieneValidator {
         for (int i = 0, c; i < path.length(); i += Character.charCount(c)) {
             c = path.codePointAt(i);
             if (hidden.contains(c)) shown.append(String.format("<U+%04X>", c));
-            else shown.appendCodePoint(c);
+            else
+                shown.appendCodePoint(c);
         }
         return shown.toString();
     }

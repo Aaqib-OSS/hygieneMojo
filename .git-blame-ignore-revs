@@ -1,0 +1,5 @@
+# git blame skips these commits, they only changed the formatting.
+# on your computer: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# format the code the same way everywhere (#89)
+a507986047aca0089edda2d0cf994f4572e475c4

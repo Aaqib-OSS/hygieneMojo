@@ -2,6 +2,12 @@
 
 Every finding has a rule ID that never changes. Each rule has a page with an example, the reason, and how to fix it. Use the ID to [turn a rule off](configuration.md), to [waive a finding](existing-projects.md#waivers), or to find it in [GitHub Code Scanning](ci.md). Rules marked as opt-in are off by default.
 
+## Explain a rule in the terminal
+
+Run `mvn hygiene:explain -Dhygiene.rule=HM-SEC-002` to read the rule's bundled page in the terminal. Leave out `-Dhygiene.rule` to list built-in rules with their name and default severity. Rule IDs are case-insensitive. Unknown IDs fail with a hint to list the rules.
+
+The goal does not inspect a Maven project and reads no data from the network. In a directory without a pom, use the full plugin coordinates (replace the version with the installed version), for example `mvn io.github.hygienelabs:hygiene-maven-plugin:0.8.0:explain -Dhygiene.rule=HM-SEC-002`. If the plugin is already available locally, use `-o` for offline Maven.
+
 ## All rules
 
 | Rule ID | Validator | Default severity | What it checks |
@@ -11,8 +17,9 @@ Every finding has a rule ID that never changes. Each rule has a page with an exa
 | [`HM-AI-003`](rules/HM-AI-003.md) | AgentConfigValidator | WARNING | an AI agent may not run every shell command, or every project MCP server, without asking |
 | [`HM-AI-004`](rules/HM-AI-004.md) | AgentConfigValidator | INFO | AI agent files don't point to one developer's home directory |
 | [`HM-SRC-004`](rules/HM-SRC-004.md) | HiddenCharacterValidator | ERROR / WARNING | no invisible characters: changed text direction ([Trojan Source](https://arxiv.org/abs/2111.00169)), text disguised as emoji parts, zero-width spaces, also in file names |
+| [`HM-SRC-007`](rules/HM-SRC-007.md) | LookAlikeLetterValidator | WARNING | names in Java code don't mix Latin letters with Cyrillic or Greek ones that look the same ([CVE-2021-42694](https://nvd.nist.gov/vuln/detail/CVE-2021-42694)) |
 | [`HM-SRC-005`](rules/HM-SRC-005.md) | SourceSuppressionValidator | WARNING | configured limits for `@SuppressWarnings`, `NOSONAR` and `@Disabled` are not exceeded (opt-in) |
-| [`HM-SEC-001`](rules/HM-SEC-001.md) | HardcodedSecretValidator | ERROR | passwords, API keys, private keys, and tokens of AWS, GitHub, GitLab, Slack, Stripe, npm and AI providers |
+| [`HM-SEC-001`](rules/HM-SEC-001.md) | HardcodedSecretValidator | ERROR | passwords, API keys, private keys, and tokens of AWS, GitHub, GitLab, SendGrid, PyPI, DigitalOcean, Docker Hub, Slack, Stripe, npm and AI providers including Hugging Face |
 | [`HM-SEC-002`](rules/HM-SEC-002.md) | HardcodedSecretValidator | WARNING | high-entropy assigned values that look like secrets |
 | [`HM-SEC-003`](rules/HM-SEC-003.md) | SensitiveFileValidator | ERROR | `.env`, SSH keys, keystores, `*.pem` and similar files are not committed and are excluded by `.gitignore` |
 | [`HM-SEC-004`](rules/HM-SEC-004.md) | CommitHistoryValidator | ERROR | no commit of this branch added a secret that was removed later (opt-in) |
@@ -23,6 +30,7 @@ Every finding has a rule ID that never changes. Each rule has a page with an exa
 | [`HM-LIC-003`](rules/HM-LIC-003.md) | LicenseComplianceValidator | WARNING | licenses are recognized and in the allowed list (opt-in) |
 | [`HM-GOV-004`](rules/HM-GOV-004.md) | SbomExistenceValidator | WARNING | the build output contains an SBOM (opt-in) |
 | [`HM-GOV-005`](rules/HM-GOV-005.md) | SbomExistenceValidator | WARNING | the SBOM is readable and lists components (opt-in) |
+| [`HM-GOV-007`](rules/HM-GOV-007.md) | SbomContentValidator | WARNING / INFO | the SBOM lists each library in the finished jar, with the same version (opt-in) |
 | [`HM-DEP-001`](rules/HM-DEP-001.md) | SnapshotDependencyValidator | ERROR / WARNING | no `-SNAPSHOT` dependencies, plugins or parents, except modules of the same build. WARNING when a managed dependency is not used |
 | [`HM-DEP-002`](rules/HM-DEP-002.md) | DependencyVersionPinningValidator | ERROR / WARNING | no version ranges like `[1.0,2.0)`, no `LATEST` or `RELEASE`. WARNING when a managed dependency is not used |
 | [`HM-DEP-003`](rules/HM-DEP-003.md) | DependencyVersionPinningValidator | WARNING | test libraries (JUnit, Mockito, AssertJ...) are not in compile scope |
@@ -34,9 +42,12 @@ Every finding has a rule ID that never changes. Each rule has a page with an exa
 | [`HM-SRC-001`](rules/HM-SRC-001.md) | MergeConflictValidator | ERROR | no unresolved `<<<<<<<` / `>>>>>>>` conflict blocks |
 | [`HM-SRC-002`](rules/HM-SRC-002.md) | SystemOutValidator | WARNING | no `System.out` / `System.err` / `printStackTrace()` in main sources (opt-in) |
 | [`HM-SRC-003`](rules/HM-SRC-003.md) | TodoCommentValidator | INFO / WARNING | TODO/FIXME/HACK count, WARNING above `todoThreshold` (opt-in) |
-| [`HM-BLD-001`](rules/HM-BLD-001.md) | JavaVersionConsistencyValidator | WARNING / INFO | `maven.compiler.source/target/release` and `java.version` agree (INFO when none of them is set) |
+| [`HM-SRC-006`](rules/HM-SRC-006.md) | ExistingHelperValidator | INFO | a new helper method is not already in a library of the project (opt-in) |
+| [`HM-BLD-001`](rules/HM-BLD-001.md) | JavaVersionConsistencyValidator | WARNING / INFO | `maven.compiler.source/target/release` and `java.version` agree (INFO when none of them is set), and the Dockerfile does not name an older Java |
 | [`HM-BLD-002`](rules/HM-BLD-002.md) | LargeFileValidator | WARNING | no files above `maxFileSizeMb` |
+| [`HM-BLD-003`](rules/HM-BLD-003.md) | BuildRecorder | ERROR / WARNING | no Maven plugin does something during the build that isn't in `hygiene-build.json` (opt-in) |
 | [`HM-SCM-001`](rules/HM-SCM-001.md) | ConventionalCommitValidator | WARNING | recent commits follow [Conventional Commits](https://www.conventionalcommits.org) (opt-in) |
+| [`HM-SCM-002`](rules/HM-SCM-002.md) | CompareMojo | WARNING | commits of the type `docs` or `style` leave the compiled code the same (goal [`compare`](compare.md)) |
 | [`HM-GOV-001`](rules/HM-GOV-001.md) | FileExistenceValidator | WARNING | a README exists in the project root |
 | [`HM-GOV-002`](rules/HM-GOV-002.md) | FileExistenceValidator | WARNING | a LICENSE exists in the project root |
 | [`HM-GOV-003`](rules/HM-GOV-003.md) | GitignoreValidator | WARNING / INFO | `.gitignore` exists and covers build output, IDE files, `.env`, keys |
@@ -62,7 +73,7 @@ How often each rule was right in seven well-known projects is in [How accurate t
 - **Files that git ignores are not scanned for secrets.** They can't leak through the repository. A `.env` that is ignored correctly is fine.
 - **Symbolic links are not followed.** Git stores only the link. A file behind it is checked where it really is, if that is part of the project.
 - **Test code is treated differently.** `src/test` is skipped by the secret, sensitive-file, console-output and TODO checks, because fixtures legitimately contain fake credentials, test certificates and debug output. The secret check also skips the test files of JavaScript, Go and Python (`*.test.ts`, `__tests__`, `*_test.go`, `test_*.py`).
-- **Secret detection has two passes.** Regex patterns catch known credential shapes and fail the build. Values that slip past the regexes are checked for Shannon entropy and reported as WARNING, because entropy is probabilistic. Values that are placeholders (`${DB_PASS}`, `changeme`, `System.getenv(...)`), comments, character-set constants, npm lockfiles, checksums and pinned commits or image digests are ignored.
+- **Secret detection has two passes.** Regex patterns catch known credential shapes and fail the build. Values that slip past the regexes are checked for Shannon entropy and reported as WARNING, because entropy is probabilistic. Values that are placeholders (`${DB_PASS}`, `changeme`, `System.getenv(...)`), character-set constants, npm lockfiles, checksums and pinned commits or image digests are ignored. In comments, only the tokens of known providers are reported.
 - **In code, only string literals count as secrets.** `password = request.getParameter("p")` is fine, `password = "hunter2"` is not. A literal that only names a setting, such as `PASSWORD = "db.password"`, is ignored too. PowerShell scripts, Jenkinsfiles and SQL files count as code. Config files, shell scripts, batch files, Makefiles, Dockerfiles and `.mvn` are checked for any value. In minified and bundled scripts only provider tokens are recognized. In JSON files and scripts, a word with a capital at the start is taken for a label, such as `"password": "Passwort"` in a translation file.
 - **Git decides what is ignored.** A `.env` that is already committed is reported even when `.gitignore` lists it, because `.gitignore` has no effect on tracked files. Without git, the root `.gitignore` is read directly.
 - **Duplicate and plugin-version checks read your actual `pom.xml`.** Maven's effective model already hides both problems, so these checks look at what you wrote.

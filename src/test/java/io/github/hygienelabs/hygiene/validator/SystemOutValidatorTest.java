@@ -73,9 +73,24 @@ class SystemOutValidatorTest {
     }
 
     @Test
+    void methodReferenceAppendAndWriteAreReported() throws Exception {
+        write(root, "src/main/java/A.java", String.join("\n",
+                "class A { void f(java.util.List<String> names) {",
+                "  names.forEach(System.out::println);",
+                "  System.out.append(\"done\");",
+                "  System.err.write(33);",
+                "  System.out.println(\"done\");",
+                "} }"));
+
+        assertThat(validator.validate(context(root, enabled()))).hasSize(4)
+                .extracting(f -> f.location().startLine()).containsExactly(2, 3, 4, 5);
+    }
+
+    @Test
     void namesInsideStringLiteralsAreNotCalls() throws Exception {
         write(root, "src/main/java/A.java",
-                "class A {\n  String[] p = {\"System.out.print\", \".printStackTrace(\"};\n}");
+                "class A {\n  String[] p = {\"System.out.print\", \"System.out::println\","
+                        + " \"System.out.append(\", \".printStackTrace(\"};\n}");
 
         assertThat(validator.validate(context(root, enabled()))).isEmpty();
     }
@@ -91,7 +106,7 @@ class SystemOutValidatorTest {
     @Test
     void javadocLinesWithoutStarAreSkipped() throws Exception {
         write(root, "src/main/java/A.java",
-            "class A {\n  /**\n   Reads a page.\n   <pre>\n     System.out.println(1);\n   </pre>\n  */\n  void f() {}\n}");
+                "class A {\n  /**\n   Reads a page.\n   <pre>\n     System.out.println(1);\n   </pre>\n  */\n  void f() {}\n}");
 
         assertThat(validator.validate(context(root, enabled()))).isEmpty();
     }
@@ -99,19 +114,30 @@ class SystemOutValidatorTest {
     @Test
     void codeAroundCommentsIsStillReported() throws Exception {
         write(root, "src/main/java/A.java", String.join("\n",
-            "class A { void f() {",
-            "  System.out.println(1); /* note */",
-            "  /* note */ System.out.println(2);",
-            "  String p = \"src/*\";",
-            "  System.out.println(3);",
-            "  // /*",
-            "  System.out.println(4);",
-            "  String t = \"\"\"",
-            "    /*",
-            "    \"\"\";",
-            "  System.out.println(5);",
-            "} }"));
+                "class A { void f() {",
+                "  System.out.println(1); /* note */",
+                "  /* note */ System.out.println(2);",
+                "  String p = \"src/*\";",
+                "  System.out.println(3);",
+                "  // /*",
+                "  System.out.println(4);",
+                "  String t = \"\"\"",
+                "    /*",
+                "    \"\"\";",
+                "  System.out.println(5);",
+                "} }"));
 
         assertThat(validator.validate(context(root, enabled()))).hasSize(5);
+    }
+
+    @Test
+    void messageUsesPathFromProjectFolder() throws Exception {
+        write(root, "src/main/java/A.java", "class A { void f() { System.out.println(1); } }\n");
+
+        assertThat(validator.validate(context(root, enabled())))
+                .singleElement()
+                .satisfies(f -> assertThat(f.message())
+                        .contains("src/main/java/A.java")
+                        .doesNotContain(root.toString()));
     }
 }

@@ -5,6 +5,8 @@ import io.github.hygienelabs.hygiene.model.FindingLocation;
 import io.github.hygienelabs.hygiene.model.Severity;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -67,6 +69,17 @@ class MergeConflictValidatorTest {
         assertThat(validator.validate(context(root))).hasSize(6);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "web/app.js", "web/app.ts", "web/style.css", "script.py", "build.gradle",
+            "build.gradle.kts", "run.sh", "config.toml", "docker/Dockerfile"
+    })
+    void scansAdditionalFileTypesByDefault(String path) throws Exception {
+        write(root, path, conflict());
+
+        assertThat(validator.validate(context(root))).hasSize(3);
+    }
+
     @Test
     void binaryExtensionsAreNotScanned() throws Exception {
         write(root, "img/logo.png", conflict());
@@ -114,5 +127,16 @@ class MergeConflictValidatorTest {
         write(root, "notes.txt", "<".repeat(8) + "\n" + ">".repeat(8) + "\n");
 
         assertThat(validator.validate(context(root))).isEmpty();
+    }
+
+    @Test
+    void messageUsesPathFromProjectFolder() throws Exception {
+        write(root, "src/main/java/A.java", conflict());
+
+        assertThat(validator.validate(context(root)))
+                .isNotEmpty()
+                .allSatisfy(f -> assertThat(f.message())
+                        .contains("src/main/java/A.java")
+                        .doesNotContain(root.toString()));
     }
 }

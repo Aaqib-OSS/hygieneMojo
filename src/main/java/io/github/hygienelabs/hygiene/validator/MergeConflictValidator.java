@@ -15,7 +15,8 @@ public final class MergeConflictValidator implements HygieneValidator {
 
     private static final Set<String> DEFAULT_SCANNED_EXTENSIONS = Set.of(
             ".java", ".xml", ".yml", ".yaml", ".properties",
-            ".json", ".md", ".txt", ".html", ".sql", ".groovy", ".kt"
+            ".json", ".md", ".txt", ".html", ".sql", ".groovy", ".kt",
+            ".js", ".ts", ".css", ".py", ".gradle", ".kts", ".sh", ".toml", "Dockerfile"
     );
 
     @Override
@@ -74,7 +75,7 @@ public final class MergeConflictValidator implements HygieneValidator {
                         Severity.ERROR,
                         getClass().getSimpleName(),
                         "Unresolved merge conflict marker at "
-                                + file.getAbsolutePath() + ":" + (i + 1)
+                                + ValidatorFileUtils.relativePath(projectRoot, file) + ":" + (i + 1)
                                 + " — '" + line.trim() + "'",
                         "HM-SRC-001",
                         FindingLocation.at(ValidatorFileUtils.relativePath(projectRoot, file), i + 1)

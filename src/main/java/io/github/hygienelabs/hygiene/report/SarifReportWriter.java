@@ -29,6 +29,8 @@ public final class SarifReportWriter {
 
     record Rule(String name, String description, Severity defaultSeverity) {}
 
+    // one line for each rule, also when it is long
+    // @formatter:off
     static final Map<String, Rule> RULES = Map.ofEntries(
             Map.entry("HM-GOV-001", new Rule("MissingReadme", "README file is missing", Severity.WARNING)),
             Map.entry("HM-GOV-002", new Rule("MissingLicense", "LICENSE file is missing", Severity.WARNING)),
@@ -36,6 +38,7 @@ public final class SarifReportWriter {
             Map.entry("HM-GOV-004", new Rule("NoSbom", "No SBOM file found in build output", Severity.WARNING)),
             Map.entry("HM-GOV-005", new Rule("EmptySbom", "SBOM file exists but lists no components", Severity.WARNING)),
             Map.entry("HM-GOV-006", new Rule("OldReadmeVersion", "README shows an older version than the newest release", Severity.WARNING)),
+            Map.entry("HM-GOV-007", new Rule("SbomMismatch", "The finished jar contains a library that the SBOM doesn't list", Severity.WARNING)),
             Map.entry("HM-DEP-001", new Rule("SnapshotDependency", "SNAPSHOT dependency", Severity.ERROR)),
             Map.entry("HM-DEP-002", new Rule("VersionRange", "Dependency declared with a version range", Severity.ERROR)),
             Map.entry("HM-DEP-003", new Rule("TestLibraryScope", "Test library outside test scope", Severity.WARNING)),
@@ -50,8 +53,11 @@ public final class SarifReportWriter {
             Map.entry("HM-SRC-003", new Rule("TodoComments", "TODO/FIXME comments", Severity.INFO)),
             Map.entry("HM-SRC-004", new Rule("HiddenCharacters", "Characters that a reviewer can't see", Severity.ERROR)),
             Map.entry("HM-SRC-005", new Rule("SourceSuppressions", "Too many source-code suppressions or disabled tests", Severity.WARNING)),
+            Map.entry("HM-SRC-006", new Rule("ExistingHelper", "A new method does the same as one in a library of the project", Severity.INFO)),
+            Map.entry("HM-SRC-007", new Rule("LookAlikeLetters", "Name with letters that only look like Latin ones", Severity.WARNING)),
             Map.entry("HM-BLD-001", new Rule("JavaVersionMismatch", "Inconsistent Java version properties", Severity.WARNING)),
             Map.entry("HM-BLD-002", new Rule("LargeFile", "Large file committed to the repository", Severity.WARNING)),
+            Map.entry("HM-BLD-003", new Rule("NewPluginBehaviour", "Plugin does something new during the build", Severity.ERROR)),
             Map.entry("HM-LIC-001", new Rule("NoLicense", "Dependency has no license declared", Severity.WARNING)),
             Map.entry("HM-LIC-002", new Rule("DeniedLicense", "Dependency uses a denied license", Severity.ERROR)),
             Map.entry("HM-LIC-003", new Rule("UnknownLicense", "Dependency license is unknown or not in the allowed list", Severity.WARNING)),
@@ -64,8 +70,10 @@ public final class SarifReportWriter {
             Map.entry("HM-DB-001", new Rule("ChangedMigration", "Migration was changed after it was merged", Severity.ERROR)),
             Map.entry("HM-DB-002", new Rule("DuplicateMigration", "Two migrations have the same version", Severity.ERROR)),
             Map.entry("HM-DB-003", new Rule("OutOfOrderMigration", "New migration has a lower version than a merged one", Severity.WARNING)),
-            Map.entry("HM-SCM-001", new Rule("NonConventionalCommit", "Commit message does not follow Conventional Commits", Severity.WARNING))
+            Map.entry("HM-SCM-001", new Rule("NonConventionalCommit", "Commit message does not follow Conventional Commits", Severity.WARNING)),
+            Map.entry("HM-SCM-002", new Rule("CodeInDocsChange", "Commits of the type docs or style changed the compiled code", Severity.WARNING))
     );
+    // @formatter:on
 
     private SarifReportWriter() {}
 
@@ -161,15 +169,15 @@ public final class SarifReportWriter {
 
         StringBuilder sb = new StringBuilder();
         sb.append("{\"ruleId\": ").append(Json.quote(ruleId(f)))
-          .append(", \"ruleIndex\": ").append(index)
-          .append(", \"level\": ").append(Json.quote(level(f.severity())))
-          .append(", \"message\": {\"text\": ").append(Json.quote(f.message())).append("}")
-          .append(", \"locations\": [{\"physicalLocation\": {\"artifactLocation\": {\"uri\": ")
-          .append(Json.quote(artifactUri(loc.filePath(), projectRoot, sourceRoot)))
-          .append(", \"uriBaseId\": \"%SRCROOT%\"}");
+                .append(", \"ruleIndex\": ").append(index)
+                .append(", \"level\": ").append(Json.quote(level(f.severity())))
+                .append(", \"message\": {\"text\": ").append(Json.quote(f.message())).append("}")
+                .append(", \"locations\": [{\"physicalLocation\": {\"artifactLocation\": {\"uri\": ")
+                .append(Json.quote(artifactUri(loc.filePath(), projectRoot, sourceRoot)))
+                .append(", \"uriBaseId\": \"%SRCROOT%\"}");
         if (loc.hasRegion()) {
             sb.append(", \"region\": {\"startLine\": ").append(loc.startLine())
-              .append(", \"endLine\": ").append(loc.endLine()).append("}");
+                    .append(", \"endLine\": ").append(loc.endLine()).append("}");
         }
         sb.append("}}]}");
         return sb.toString();

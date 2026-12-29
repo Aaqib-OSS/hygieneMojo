@@ -6,6 +6,8 @@ import io.github.hygienelabs.hygiene.model.Severity;
 import io.github.hygienelabs.hygiene.model.ValidationContext;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -18,9 +20,13 @@ public final class GitignoreValidator implements HygieneValidator {
     // covered when git would ignore one of the sample files, so .env* counts as much as .env
     private record PatternGroup(String label, List<String> suggestions, List<String> samples, Severity severity) {}
 
+    private static final String TARGET_SAMPLE = "target/any.file";
+    // each module has one of its own
+    private static final PatternGroup BUILD_OUTPUT = new PatternGroup("Maven build output (target)",
+            List.of("target/", "target"), List.of(TARGET_SAMPLE), Severity.WARNING);
+
     private static final List<PatternGroup> DEFAULT_PATTERN_GROUPS = List.of(
-            new PatternGroup("Maven build output (target)",
-                    List.of("target/", "target"), List.of("target/any.file"), Severity.WARNING),
+            BUILD_OUTPUT,
             new PatternGroup(".env files",
                     List.of(".env"), List.of(".env"), Severity.WARNING),
             // Maven compiles classes into target/, so ignoring target/ already covers them
@@ -38,7 +44,8 @@ public final class GitignoreValidator implements HygieneValidator {
                     List.of("application-local.properties", "application-local.yml"),
                     List.of("application-local.properties", "application-local.yml",
                             "src/main/resources/application-local.properties",
-                            "src/main/resources/application-local.yml"), Severity.INFO)
+                            "src/main/resources/application-local.yml"),
+                    Severity.INFO)
     );
 
     @Override
@@ -76,6 +83,18 @@ public final class GitignoreValidator implements HygieneValidator {
                                 + ". Add one of: " + group.suggestions(),
                         RULE_ID, location
                 ));
+            } else if (group.equals(BUILD_OUTPUT)) {
+                List<String> modules = modulesWithTargetNotIgnored(context, patterns);
+                if (!modules.isEmpty()) {
+                    findings.add(Finding.of(
+                            group.severity(),
+                            getClass().getSimpleName(),
+                            ".gitignore is missing a pattern for: " + group.label()
+                                    + " in the modules: " + String.join(", ", modules)
+                                    + ". Add one of: " + group.suggestions(),
+                            RULE_ID, location
+                    ));
+                }
             }
         }
 
@@ -92,6 +111,37 @@ public final class GitignoreValidator implements HygieneValidator {
         }
 
         return List.copyOf(findings);
+    }
+
+    // the folders of the modules below the root, relative to it and with /
+    private static List<String> modulesWithTargetNotIgnored(ValidationContext context,
+                                                            GitignorePatterns rootPatterns) {
+        Path root = context.getProjectRoot().toPath().toAbsolutePath().normalize();
+        return context.getReactorProjects().stream()
+                .map(module -> module.getBasedir().toPath().toAbsolutePath().normalize())
+                .filter(module -> module.startsWith(root) && !module.equals(root))
+                .filter(module -> !isTargetIgnored(root, module, rootPatterns))
+                .map(module -> relative(root, module))
+                .sorted()
+                .toList();
+    }
+
+    // by the .gitignore of the root, of the module or of a folder in between
+    private static boolean isTargetIgnored(Path root, Path module, GitignorePatterns rootPatterns) {
+        Path target = module.resolve(TARGET_SAMPLE);
+        if (rootPatterns.isIgnored(relative(root, target))) return true;
+        for (Path folder = module; !folder.equals(root); folder = folder.getParent()) {
+            if (Files.isRegularFile(folder.resolve(".gitignore"))
+                    && GitignorePatterns.parse(ValidatorFileUtils.readGitignoreLines(folder.toFile()))
+                            .isIgnored(relative(folder, target))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String relative(Path folder, Path path) {
+        return folder.relativize(path).toString().replace(File.separatorChar, '/');
     }
 
     private static Set<String> parseActiveEntries(List<String> lines) {
@@ -112,7 +162,7 @@ public final class GitignoreValidator implements HygieneValidator {
     private static String normalizeEntry(String pattern) {
         String trimmed = pattern.trim();
         if (trimmed.startsWith("./")) trimmed = trimmed.substring(2);
-        if (trimmed.startsWith("/"))  trimmed = trimmed.substring(1);
+        if (trimmed.startsWith("/")) trimmed = trimmed.substring(1);
         return trimmed;
     }
 }

@@ -67,7 +67,7 @@ HygieneMojo aims to detect these issues early and provide clear, actionable feed
 * **Validators are pure.** A validator reads the project and returns findings. It never logs, never mutates shared state, and never decides the build outcome.
 * **Run everything, then decide.** Every enabled validator runs before the build result is determined, so one execution shows every problem.
 * **No runtime dependencies.** The plugin ships with nothing beyond the Maven APIs (all `provided`). JSON and SARIF are written by hand.
-* **Local and deterministic by default.** No telemetry, and no network calls unless `checkVulnerabilities` is on. The only external process is `git`: to find out which files are committed or ignored, and for commit validation, baseline mode, the history scan and the migration check.
+* **Local and deterministic by default.** No telemetry, and no network calls unless `checkVulnerabilities` is on. The only external process is `git`: to find out which files are committed or ignored, and for commit validation, baseline mode, the history scan, the migration check, the check for existing helpers and the goal `compare`.
 * **Never echo secrets.** Secret findings report the file and line, never the value.
 
 [docs/decisions](docs/decisions/index.md) has the reasons for the choices that are hard to change.
@@ -78,7 +78,9 @@ HygieneMojo aims to detect these issues early and provide clear, actionable feed
 
 ## Execution Flow
 
-[FlowUpdated.excalidraw](FlowUpdated.excalidraw) shows the same flow as a drawing. Open it on [excalidraw.com](https://excalidraw.com).
+![Flowchart of one HygieneMojo run: Maven starts the check, settings are read, every built-in and custom check runs, disabled, baseline and waived findings are dropped, severities are adjusted, findings are printed and written as reports, and the build continues or fails](docs/flow.svg)
+
+The drawing is [docs/flow.excalidraw](docs/flow.excalidraw). Open it on [excalidraw.com](https://excalidraw.com) to edit it, and keep `docs/flow.svg` in sync with it after a change.
 
 ```text
 mvn hygiene:check   (or any build reaching the validate phase)
@@ -137,6 +139,11 @@ Reports are written before the policy is enforced, so a failed build still leave
 ```text
 io.github.hygienelabs.hygiene
 ├── HygieneMojo                     the `check` goal, orchestration and build policy
+├── BuildRecorder                   records the whole build, loaded by Maven as an extension
+├── PluginSettings                  reads the configuration of the plugin for BuildRecorder
+├── Repositories                    the servers that belong to a build
+├── CompareMojo                     the `compare` goal, tells whether the compiled code is the same
+├── CompilerSettings                the settings of the compiler plugin as options for javac
 ├── json
 │   ├── Json                        string escaping shared by everything that writes JSON
 │   └── JsonReader                  minimal parser for OSV responses and SBOM files
@@ -147,13 +154,16 @@ io.github.hygienelabs.hygiene
 │   ├── HygieneConfiguration        user configuration handed to validators
 │   ├── PolicyProfile               DEFAULT, STRICT, RELAXED, SECURITY_ONLY
 │   ├── ProfileOverrides            applies a profile to a list of findings
+│   ├── PathPattern                 patterns such as src/**/*.java, for waivers and hygiene-build.json
 │   ├── ValidationContext           project + configuration + facts about the Maven session
 │   └── Waiver                      one entry of hygiene-waivers.json
 ├── report
+│   ├── ExplainMojo                  the `explain` goal; lists built-in rules and reads bundled rule pages offline
 │   ├── HygieneReport               findings + summary counts
 │   ├── HygieneReportWriter         target/hygiene-report.json
 │   ├── SarifReportWriter           target/hygiene-report.sarif
-│   └── ReactorFindings             findings of all modules, for the SARIF file of the root
+│   ├── ReactorFindings             findings of all modules, for the SARIF file of the root
+│   └── ComparisonReport            target/hygiene-compare.json
 ├── spi
 │   ├── HygieneRule                 the contract for custom rules
 │   ├── AbstractHygieneRule         base class, runs per module by default
@@ -161,7 +171,7 @@ io.github.hygienelabs.hygiene
 └── validator
     ├── HygieneValidator            the validator contract
     ├── ValidationScope             ROOT_ONLY or PER_MODULE
-    ├── *Validator                  one class per policy concern (23)
+    ├── *Validator                  one class per policy concern (26)
     ├── ValidatorFileUtils          directory skipping, file reading, relative paths
     ├── RepositoryFiles             the files that are, or would be, committed
     ├── PomModels                   access to the raw (pre-inheritance) pom
@@ -169,6 +179,10 @@ io.github.hygienelabs.hygiene
     ├── PomLocations                pom line numbers for model elements
     ├── LocalRepositoryPoms         licenses from dependency poms and their parents
     ├── LicenseNames                pom license names and urls to SPDX ids
+    ├── NewHelpers                  static methods in a Java file and their types
+    ├── LibraryHelpers              public static methods in the jar of a library
+    ├── JarContents                 libraries inside a jar, also in nested jars
+    ├── SbomComponents              libraries that a CycloneDX SBOM lists
     ├── OsvClient                   OSV.dev batch query and vulnerability lookup
     ├── GitDiff                     files and lines changed since a baseline branch
     ├── DiffLines                   added lines of a git diff or git log -p
@@ -178,8 +192,20 @@ io.github.hygienelabs.hygiene
     ├── AgentFiles                  which files are read by AI agents
     ├── McpServer                   finds the package an MCP server command downloads
     ├── JsonComments                removes comments and trailing commas from JSON
+    ├── BuildRecording              what happened in a build, and which goal did it
+    ├── BuildAction                 one thing that a goal did
+    ├── BuildPlaces                 which files count in a record, and how they are written
+    ├── BuildList                   hygiene-build.json: read, compare, add
+    ├── Programs                    the names of the programs in a command
+    ├── WorkTree                    what git status says before and after a build
     ├── Texts                       shortens long texts for a message
-    └── EntropyUtils                Shannon entropy for secret detection
+    ├── EntropyUtils                Shannon entropy for secret detection
+    ├── ChangesSince                the changed files and their old versions, for `compare`
+    ├── CodeCompiler                runs javac for `compare`
+    ├── CodeComparison              compiles the old and the new files and compares the classes
+    ├── ClassContent                what a class file says, without line numbers and other things that don't matter
+    ├── ClassInstructions           the instructions of a method in a class file
+    └── ClassConstants              the constants of a class file
 ```
 
 ---
@@ -258,6 +284,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-GOV-004` | SbomExistenceValidator (missing, opt-in) | root | `target/` | WARNING |
 | `HM-GOV-005` | SbomExistenceValidator (empty, opt-in) | root | `target/` | WARNING |
 | `HM-GOV-006` | ReadmeVersionValidator | root | `README.md` + `git tag` | WARNING |
+| `HM-GOV-007` | SbomContentValidator (opt-in) | module | finished jar + SBOM | WARNING / INFO |
 | `HM-DEP-001` | SnapshotDependencyValidator | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-002` | DependencyVersionPinningValidator (ranges, `LATEST`, `RELEASE`) | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-003` | DependencyVersionPinningValidator (test scope) | module | effective model | WARNING |
@@ -272,9 +299,13 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-SRC-003` | TodoCommentValidator (opt-in) | root | source files | INFO / WARNING |
 | `HM-SRC-004` | HiddenCharacterValidator | root | source and text files | ERROR / WARNING |
 | `HM-SRC-005` | SourceSuppressionValidator (opt-in) | root | Java/Kotlin sources and comments, including tests | WARNING |
-| `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties | WARNING / INFO |
+| `HM-SRC-006` | ExistingHelperValidator (opt-in) | module | changed Java files + jars of libraries | INFO |
+| `HM-SRC-007` | LookAlikeLetterValidator | root | names in `*.java`, including tests | WARNING |
+| `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties, Dockerfile | WARNING / INFO |
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
+| `HM-BLD-003` | BuildRecorder (opt-in, no validator) | whole build | Flight Recorder + `git status` | ERROR / WARNING |
 | `HM-SCM-001` | ConventionalCommitValidator (opt-in) | root | `git log` | WARNING / INFO |
+| `HM-SCM-002` | CompareMojo (goal `compare`, no validator) | whole build | compiled classes + `git log` | WARNING |
 | `HM-AI-001` | AgentConfigValidator (unpinned MCP server) | root | MCP configuration | WARNING |
 | `HM-AI-002` | AgentConfigValidator (credential) | root | MCP configuration | ERROR |
 | `HM-AI-003` | AgentConfigValidator (unrestricted agent) | root | `.claude/settings.json` | WARNING |
@@ -314,7 +345,7 @@ Three checks need the raw model, because the effective model hides the problem:
 Validators that walk the tree share `ValidatorFileUtils`:
 
 * `target`, `.git`, `.idea`, `.mvn` and `node_modules` are always skipped, plus anything in `additionalSkipDirectories`. So is a folder below the project root with its own `.git`, which is a submodule or another clone. A package named `target` is scanned: it is below `src/*/java`, `kotlin`, `groovy` or `scala` and has no `pom.xml` next to it.
-* The secret, hidden character, AI agent and migration checks use `RepositoryFiles`, which also leaves out what git ignores. It does include `.mvn`, because `jvm.config` and `maven.config` can hold credentials.
+* The secret, hidden character, look-alike letter, AI agent and migration checks use `RepositoryFiles`, which also leaves out what git ignores. It does include `.mvn`, because `jvm.config` and `maven.config` can hold credentials.
 * `src/test` at any depth is skipped by the secret, sensitive-file, console-output and TODO scans, because test fixtures legitimately contain fake credentials, certificates and debug output.
 * Files that can't be decoded as text (binaries) are skipped without an error.
 * Symbolic links are not followed, because git stores a link and not what it points to. `RepositoryFiles` lists a link as one entry, as git does, but never reads the text behind it.
@@ -326,7 +357,7 @@ Validators that walk the tree share `ValidatorFileUtils`:
 
 ```text
 line
-  |-- comment (//, #, *, <!--)?          --> skip
+  |-- comment (//, #, *, <!--)?          --> known provider tokens only (the word Bearer alone is ignored)
   |-- token of a known provider?         --> ERROR HM-SEC-001, next line
   |-- bundled script (line > 500 chars)? --> skip the rest
   |-- PEM private key?                   --> ERROR HM-SEC-001, next line
@@ -369,6 +400,10 @@ Regex matches are high-confidence and fail the build. Entropy is probabilistic (
 
 The names of all files are checked too, with the rules for code. A folder is reported once and not for every file in it.
 
+## Look-Alike Letters
+
+`LookAlikeLetterValidator` skips comments and texts and splits the rest of a Java file into names. A name is reported when it has Latin letters and a group of Cyrillic or Greek letters that all look like Latin ones. If one letter of the group is clearly from the other alphabet, as in `get` followed by a Russian word, everybody can see it and nothing is reported.
+
 ## AI Agent Files
 
 `AgentConfigValidator` reads the MCP servers from `.mcp.json`, `mcp.json` (Cursor, VS Code) and `.gemini/settings.json`. `McpServer` knows the launchers that download a package at every start and finds the package among their options. A server that starts something local is not checked. Settings that have no effect in a committed file are not checked either.
@@ -376,6 +411,12 @@ The names of all files are checked too, with the rules for code. A folder is rep
 ## Database Migrations
 
 `MigrationValidator` compares the versioned Flyway migrations with the merge base, to find edited and deleted ones, and with the tip of the branch, to find a version that somebody else merged in the meantime. Versions are compared per `db/migration` folder, subfolders included, as Flyway reads them too. A folder named after a database (`h2`, `postgresql`, the names Spring Boot uses for `{vendor}`, and the short names `postgres` and `mssql`) and the `db/migration` of another module keep their own versions, because a project can have the same migrations for several databases. So do folders such as `master/` and `tenant/` that already share a version on the branch: Flyway would not start if it read them together, so they must be run separately. When the branch can't be read, as in a shallow clone, each folder is compared on its own. The message names each file with its subfolder. Repeatable (`R__`) and undo (`U1__`) migrations are left out.
+
+## Existing Helpers
+
+`ExistingHelperValidator` takes the Java files that differ from the merge base. Git is asked once for the whole build and the modules share the answer. `NewHelpers` finds the static methods in them with regular expressions, after comments and texts are blanked out. It keeps those that only use types of the JDK, because no library can know the types of the project.
+
+`LibraryHelpers` reads the libraries in the pom from the local repository. A Spring Boot starter counts as Spring Core, because hardly any project names that one itself. It loads their classes in a class loader of its own, without initializing them, so no code of a library runs. A method fits when every call of the helper could call it instead. A parameter of the type `Object` only fits an `Object`, otherwise every `isEmpty` would match.
 
 ## SNAPSHOT Dependencies
 
@@ -393,11 +434,45 @@ A dependency's license is not in the project's model, it is in the dependency's 
 
 Several `<license>` entries mean the user may choose one. Denied licenses are removed first, and the dependency fails only if nothing is left.
 
+## SBOM and Finished Jar
+
+An SBOM is made from the dependencies that Maven resolved. `SbomContentValidator` compares it with what was really packed. `JarContents` finds the `META-INF/maven/<group>/<artifact>/pom.properties` of each library, in the jar and in the jars inside it. They stay there when the Shade plugin unpacks a library, even if it renames the packages. Class names would find more, but they can't tell the version. A library that is packed inside somebody else's jar is only an INFO, because the user can't take it out. The name of the file tells whether a library is the jar itself or was packed into it.
+
+The jar comes from the project's artifact and the attached ones, so a jar with a classifier counts too. When the goal runs alone, Maven doesn't know them, and `target/<finalName>.jar` is used. Findings have no location, because both files are generated.
+
 ## Vulnerability Check
 
 `OsvClient` sends one `POST /v1/querybatch` for all direct dependencies, following pagination. That endpoint returns only ids, so summary and severity come from one `GET /v1/vulns/{id}` per distinct vulnerability. If such a lookup fails, the vulnerability is still reported, with severity UNKNOWN.
 
 The severity is GitHub's rating (`database_specific.severity`). CRITICAL and HIGH become ERROR, everything else WARNING. Entries with a `MAL-` id are malicious packages. They have no rating and are always an ERROR. When the batch request fails or Maven is offline, the result is a single INFO finding.
+
+---
+
+# Build Record
+
+`BuildRecorder` is no validator, because it needs the whole build and `check` is only one goal of it. Maven loads it from `META-INF/plexus/components.xml` when the plugin has `<extensions>true</extensions>`. An extension gets no `@Parameter`, so `PluginSettings` reads the settings in the order that Maven uses.
+
+1. It stands in front of Maven's `ExecutionListener`. The recording starts with the event `sessionStarted`, because an IDE reads the projects without building them.
+2. `BuildRecording` starts the Flight Recorder without stack traces, without a minimum duration and without a limit per second. The start and the end of each goal are events in the same recording, so everything has the same clock.
+3. At `sessionEnded`, before Maven prints whether the build was successful, it gives each event to a goal: the one that ran on that thread, or the one that made the thread. The JDK has threads that everybody shares. For those, all goals that ran at that moment count.
+4. `WorkTree` adds the files that git sees as changed and the recording doesn't have.
+5. `BuildList` compares the result with `hygiene-build.json`. The findings pass `disabledRules`, the waivers and the profile, as those of `check` do. They are in the log and not in the reports of `check`, which are finished by then.
+
+Only names leave these classes: of servers, programs and files. `Programs` drops the arguments of a command, because they can hold a password.
+
+---
+
+# Comparing Compiled Code
+
+`CompareMojo` is a goal of its own, because `check` runs before anything is compiled. It is an aggregator: `mvn compile hygiene:compare` compiles all modules first, and then it runs once for all of them.
+
+1. `ChangesSince` asks git for the files that are different since the merge base with `baselineBranch`. It writes their old versions into `target/hygiene-compare` through an index of its own, so the index and the files of the user stay as they are.
+2. `CompilerSettings` lets Maven work out the configuration of the `maven-compiler-plugin` and turns it into options for javac. The annotation processors are part of it. Without them, the change of an annotation such as `@Data` would be invisible, because no class file has it.
+3. `CodeCompiler` compiles the old files and the new files, each against `target/classes` and the dependencies. For the old ones, the old classes of other modules come first.
+4. `CodeComparison` compares the new classes with those that the build made. If they aren't the same, the answer for this file is "can't tell": the settings, the version of the file or a tool that changes classes make a difference that the comparison can't see.
+5. `ClassContent` turns both versions of a class into text and compares it. It writes out everything that a number in the constant pool stands for, puts the content of a lambda in the place of its number, and says to which instruction a jump goes. It leaves out line numbers, names of local variables and the name of the source file. Anything it doesn't know is an exception, and then the class counts as different.
+
+A wrong "the same" is worse than no answer, so every doubt ends as "can't tell" or as different. `ClassContentTest` changes every byte of some class files, and each change has to be noticed.
 
 ---
 
@@ -443,8 +518,8 @@ In a reactor build the mojo runs once per module. Repository-wide checks scan th
 
 Each validator therefore declares a `ValidationScope`:
 
-* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, AI agent, commit, history, migration, SBOM and README version validators.
-* `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities.
+* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, look-alike letter, AI agent, commit, history, migration, SBOM existence and README version validators.
+* `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities. The comparison of the SBOM with the jar and the check for existing helpers run there too, because each module has its own jar and its own libraries.
 
 ```text
 parent (execution root)      ROOT_ONLY + PER_MODULE   scans the whole tree, including modules
@@ -582,12 +657,14 @@ Every parameter has a `hygiene.*` property, so it can be set in the pom or on th
   * `dirty-project` fails, with every expected rule ID, correct SARIF locations, a valid and an expired waiver.
   * `duplicate-dependency` checks `HM-DEP-004`. It is skipped on Maven 3.10 and newer, which refuse such a pom themselves.
   * `custom-rule-project` runs a rule from the `custom-rule` jar, which is built first.
+  * `build-record` and `build-record-modules` record builds with a plugin that does what it is told (`build-record-plugin`, built first): one module, several in parallel, and a build that fails.
   * `multi-module` checks scoping, that SARIF paths are relative to the reactor root and that the SARIF file of the root has all findings.
+  * `compare` runs the goal `compare` on three modules, one of them with an annotation processor, first with their folders and then with their jars.
 
   Violations such as conflict markers, secrets and `.env` are generated by `setup.groovy` at test time, so this repository never contains them.
 * **Fuzz tests** (`src/fuzz`, Jazzer, profile `fuzz`): random input for the code that reads files of a project, such as the JSON reader, the `.gitignore` rules, the secret patterns and the MCP server commands. They check that nothing crashes or hangs and that no password reaches a message. CI runs each one once, `fuzz.yml` searches for two minutes each after a change on `main` and once a week.
 * **Coverage**: JaCoCo report at `target/site/jacoco`.
-* **Self-check**: CI installs the freshly built plugin and runs `hygiene:check` against this repository.
+* **Self-check**: CI installs the freshly built plugin and runs `hygiene:check` against this repository. It also records our own build and compares it with `hygiene-build.json`.
 
 ```bash
 ./mvnw verify    # unit tests + integration tests + coverage
@@ -599,7 +676,7 @@ Every parameter has a `hygiene.*` property, so it can be set in the pom or on th
 
 * Java 17 baseline (`maven.compiler.release=17`), Maven 3.6.3+ to use the plugin. The Maven wrapper (`mvnw`) has the Maven version that builds it, with a checksum.
 * CI (`.github/workflows/ci.yml`) runs on every pull request and on `main`. It runs `mvn clean verify` on JDK 17, 21 and 25, and on Windows, the integration builds with Maven 3.6.3, the self-check with license validation, an informational vulnerability check, a release build without signing that has to give the same jars and SBOM twice, the fuzz tests, a commit message check, a check of the changelog entry, a check of the spelling, the links and the website, a security check of the workflows with zizmor (`.github/zizmor.yml` has the exceptions and their reasons) and a dependency review. The SARIF report goes to Code Scanning. `CI passed` sums up all jobs, so it is the only one the branch ruleset needs to require.
-* `mvn verify` fails when line coverage drops below 90%.
+* `mvn verify` fails when line coverage drops below 95% or branch coverage below 88%.
 * CodeQL (`.github/workflows/codeql.yml`) scans the Java code and the workflows. Dependabot opens weekly update PRs for Maven dependencies and GitHub Actions.
 * **Real projects** (`.github/workflows/real-projects.yml`) runs the plugin before and after a change on the projects in `.github/real-projects.txt` and shows the difference in the job summary. It also warns when the plugin got much slower. After the merge, the helper bot tells the contributor what their change does there. Started by hand, it compares `main` with the last release.
 * Small bots: `claim.yml` assigns an issue to whoever comments `take`, up to three per person (issues with a merged pull request by that person no longer count), and explains that to people who ask in a sentence, `pull-requests.yml` labels pull requests by the type in their title and runs the helper bot (`.github/scripts/helper-bot.py`), which keeps one comment on each pull request of a contributor that says what happens next, `waiting.yml` reminds authors who have to answer (`waiting.py`), and `scorecard.yml` rates how well the repository is protected. None of them runs code from a pull request.
@@ -612,7 +689,7 @@ Every parameter has a `hygiene.*` property, so it can be set in the pom or on th
 * `take-back.yml` is a button for maintainers (Actions → Take back issues → Run workflow). It takes a person off all their open issues and writes the reason in a red box on each one. For somebody who has to be blocked, run it before the block, because GitHub removes a blocked person from all issues without a comment.
 * `.bestpractices.json` has the answers for the [OpenSSF Best Practices badge](https://www.bestpractices.dev). The website reads them from there, so change them together with what they describe.
 * `action.yml` is the GitHub Action. The self-check uses it, so each pull request tests it. Its default version is set with each release.
-* `website.yml` publishes `docs` as a website after each merge. Before that, `contributors.py` writes everyone with a merged pull request on the contributors page and draws the picture for the README and a badge for each person (`badge.py`). The helper bot shows the badge to people after their first merge. `website` has its start page and its look, without any library. `gate.js` there draws the gate with WebGL. `links.yml` looks for dead links once a week.
+* `website.yml` publishes `docs` as a website after each merge. Before that, `contributors.py` writes everyone with a merged pull request on the contributors page and draws the picture for the README and a badge for each person (`badge.py`). The helper bot shows the badge to people after their first merge. `architecture.py` makes a page from this document in the same way. `website` has the start page and the look, without any library. `flight.js` there draws the flight through the gates with WebGL, and `hidden.js` is a small copy of `HiddenCharacterValidator` for people who want to try it, so change them together. `links.yml` looks for dead links once a week.
 * Source and javadoc jars, the SBOM, GPG signing and Central publishing are in the `release` profile, so normal builds need no signing key. `project.build.outputTimestamp` makes the jars and the SBOM reproducible, and the release workflow signs a proof of origin. [RELEASING.md](RELEASING.md) describes a release.
 
 ---
@@ -643,7 +720,11 @@ hygieneMojo
 │   ├── test/java/io/github/hygienelabs/hygiene
 │   ├── fuzz/java/io/github/hygienelabs/hygiene
 │   └── it
+│       ├── build-record
+│       ├── build-record-modules
+│       ├── build-record-plugin
 │       ├── clean-project
+│       ├── compare
 │       ├── custom-rule
 │       ├── custom-rule-project
 │       ├── dirty-project

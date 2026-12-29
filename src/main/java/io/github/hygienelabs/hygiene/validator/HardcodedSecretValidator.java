@@ -69,7 +69,7 @@ public final class HardcodedSecretValidator implements HygieneValidator {
         if (name.startsWith(".env.")) return !ValidatorFileUtils.hasExtension(name, ENV_TEMPLATES);
         return name.equals(".npmrc") || SecretPatterns.isDockerfile(name) || name.equals("Jenkinsfile")
                 || ValidatorFileUtils.hasExtension(name,
-                HygieneConfiguration.merge(DEFAULT_SCANNED_EXTENSIONS, cfg.getAdditionalScannedExtensions()))
+                        HygieneConfiguration.merge(DEFAULT_SCANNED_EXTENSIONS, cfg.getAdditionalScannedExtensions()))
                 || SecretPatterns.isMakefile(name);
     }
 
@@ -95,7 +95,7 @@ public final class HardcodedSecretValidator implements HygieneValidator {
                         Severity.ERROR,
                         getClass().getSimpleName(),
                         "Potential hardcoded secret at "
-                                + file.getAbsolutePath() + ":" + (i + 1)
+                                + path + ":" + (i + 1)
                                 + " — matched pattern: " + match,
                         RULE_ID,
                         FindingLocation.at(path, i + 1)
@@ -200,7 +200,7 @@ public final class HardcodedSecretValidator implements HygieneValidator {
         findings.add(Finding.of(
                 Severity.WARNING,
                 getClass().getSimpleName(),
-                "High-entropy string at " + file.getAbsolutePath() + ":" + lineNo
+                "High-entropy string at " + relative + ":" + lineNo
                         + String.format(Locale.ROOT, " (%.2f bits/char)", max)
                         + " — possible hardcoded secret.",
                 ENTROPY_RULE_ID,

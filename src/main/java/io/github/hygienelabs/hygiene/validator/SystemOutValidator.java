@@ -12,13 +12,14 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class SystemOutValidator implements HygieneValidator{
+public class SystemOutValidator implements HygieneValidator {
 
     private static final Set<String> SCANNED_EXTENSIONS = Set.of(".java");
 
-    // require the call parens so the names inside string literals don't count
+    // a call needs its opening parenthesis, a method reference its ::
     private static final Pattern CONSOLE_CALL = Pattern.compile(
-            "System\\s*\\.\\s*(out|err)\\s*\\.\\s*(print|println|printf|format)\\s*\\("
+            "System\\s*\\.\\s*(out|err)\\s*(?:\\.\\s*(?:print|println|printf|format|append|write)\\s*\\("
+                    + "|::\\s*(?:print|println|printf|format|append|write)\\b)"
                     + "|\\.\\s*printStackTrace\\s*\\(\\s*\\)");
 
     @Override
@@ -39,22 +40,22 @@ public class SystemOutValidator implements HygieneValidator{
         File[] entries = ValidatorFileUtils.listWithoutLinks(directory);
         if (entries == null) return;
 
-        for(File entry : entries){
-            if(entry.isDirectory()){
-                if(ValidatorFileUtils.shouldSkipDirectory(entry, context)) continue;
+        for (File entry : entries) {
+            if (entry.isDirectory()) {
+                if (ValidatorFileUtils.shouldSkipDirectory(entry, context)) continue;
                 if (ValidatorFileUtils.isTestSourceDirectory(projectRoot, entry)) continue;
                 scanDirectory(projectRoot, entry, findings, context);
-            } else if (ValidatorFileUtils.hasExtension(entry.getName(), SCANNED_EXTENSIONS)){
+            } else if (ValidatorFileUtils.hasExtension(entry.getName(), SCANNED_EXTENSIONS)) {
                 scanFile(projectRoot, entry, findings);
             }
         }
     }
 
-    private void scanFile(File projectRoot, File file, List<Finding> findings){
+    private void scanFile(File projectRoot, File file, List<Finding> findings) {
         List<String> lines = ValidatorFileUtils.readLinesSilently(file);
         State state = State.CODE;
 
-        for(int i = 0 ; i < lines.size(); i++){
+        for (int i = 0; i < lines.size(); i++) {
             StringBuilder code = new StringBuilder();
             state = appendCode(lines.get(i), state, code);
 
@@ -62,12 +63,12 @@ public class SystemOutValidator implements HygieneValidator{
             if (m.find()) {
                 String call = m.group().replaceAll("\\s+", "");
                 findings.add(Finding.of(Severity.WARNING,
-                    getClass().getSimpleName(),
-                    "Console output call detected: "
-                        + file.getAbsolutePath() + ":" + (i + 1)
-                        + " — '" + call + "' should be replaced with a logger.",
-                    "HM-SRC-002",
-                    FindingLocation.at(ValidatorFileUtils.relativePath(projectRoot, file), i + 1)
+                        getClass().getSimpleName(),
+                        "Console output call detected: "
+                                + ValidatorFileUtils.relativePath(projectRoot, file) + ":" + (i + 1)
+                                + " — '" + call + "' should be replaced with a logger.",
+                        "HM-SRC-002",
+                        FindingLocation.at(ValidatorFileUtils.relativePath(projectRoot, file), i + 1)
                 ));
             }
         }
@@ -75,7 +76,7 @@ public class SystemOutValidator implements HygieneValidator{
 
     private enum State { CODE, BLOCK_COMMENT, TEXT_BLOCK }
 
-    // copies the line without its comments and returns the state for the next line
+    // copies the line without its comments and literals, and returns the state for the next line
     private static State appendCode(String line, State state, StringBuilder code) {
         int i = 0;
         while (i < line.length()) {
@@ -90,21 +91,18 @@ public class SystemOutValidator implements HygieneValidator{
                 }
             } else if (line.startsWith("\"\"\"", i)) {
                 state = state == State.TEXT_BLOCK ? State.CODE : State.TEXT_BLOCK;
-                code.append("\"\"\"");
+                code.append(' ');
                 i += 3;
             } else if (state == State.TEXT_BLOCK) {
-                int end = Math.min(i + (c == '\\' ? 2 : 1), line.length());
-                code.append(line, i, end);
-                i = end;
+                i += c == '\\' ? 2 : 1;
             } else if (line.startsWith("//", i)) {
                 break;
             } else if (line.startsWith("/*", i)) {
                 state = State.BLOCK_COMMENT;
                 i += 2;
             } else if (c == '"' || c == '\'') {
-                int end = endOfLiteral(line, i);
-                code.append(line, i, end);
-                i = end;
+                code.append(' ');
+                i = endOfLiteral(line, i);
             } else {
                 code.append(c);
                 i++;
@@ -126,4 +124,3 @@ public class SystemOutValidator implements HygieneValidator{
         return line.length();
     }
 }
-

@@ -17,6 +17,13 @@ class CommandsTest {
     }
 
     @Test
+    void gitIsAskedInEnglish() {
+        // git translates "not a git repository" and the checks read that text
+        assertThat(Commands.git(new java.io.File("."), java.util.List.of("ls-files")).environment())
+                .containsEntry("LC_ALL", "C");
+    }
+
+    @Test
     void returnsExitCodeAndOutput() throws Exception {
         assertThat(Commands.run(sh("echo hi; exit 3"), Commands.TIMEOUT))
                 .contains(new Commands.Result(3, "hi\n"));

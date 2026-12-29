@@ -33,9 +33,13 @@ class RulePagesTest {
     // these need more than a few small files. their own tests cover them
     private static final Set<String> NOT_RUN = Set.of(
             "HM-BLD-002",                             // a large file
+            "HM-BLD-003",                             // a whole build
+            "HM-GOV-007",                             // a finished jar
             "HM-LIC-001", "HM-LIC-002", "HM-LIC-003", // poms of dependencies in the local repository
+            "HM-SRC-006",                             // the jar of a library in the local repository
             "HM-VLN-001", "HM-VLN-002",               // an answer of OSV.dev
-            "HM-GOV-006");                            // a release tag in git
+            "HM-GOV-006",                             // a release tag in git
+            "HM-SCM-002");                            // compiled classes
 
     // `path`, on `main`: and then the content, as a code block or as HTML when it has characters that
     // would be a finding in the page itself
@@ -125,7 +129,7 @@ class RulePagesTest {
         MavenProject project = project();
         HygieneMojo mojo = TestMojo.create(project, root);
         TestMojo.set(mojo, "failOnError", false);
-        for (Matcher setting = SETTING.matcher(page); setting.find(); ) {
+        for (Matcher setting = SETTING.matcher(page); setting.find();) {
             String configured = setting.group(2);
             Object value = switch (configured) {
                 case "true" -> Boolean.TRUE;
@@ -167,7 +171,7 @@ class RulePagesTest {
 
     private static List<ExampleFile> files(String example) {
         List<ExampleFile> files = new ArrayList<>();
-        for (Matcher m = FILE.matcher(example); m.find(); ) {
+        for (Matcher m = FILE.matcher(example); m.find();) {
             String content = m.group("text") != null ? m.group("text") : characters(m.group("html"));
             files.add(new ExampleFile(m.group("path"), commit(m.group("commit")), content));
         }

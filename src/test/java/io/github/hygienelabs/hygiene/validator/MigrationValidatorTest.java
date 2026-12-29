@@ -181,8 +181,7 @@ class MigrationValidatorTest {
         write(root, DIR + "2024/V9__init.sql", "x\n");
         write(root, DIR + "2025/V9__init.sql", "x\n");
 
-        assertThat(run()).singleElement().satisfies(f ->
-                assertThat(f.message()).contains("2024/V9__init.sql, 2025/V9__init.sql"));
+        assertThat(run()).singleElement().satisfies(f -> assertThat(f.message()).contains("2024/V9__init.sql, 2025/V9__init.sql"));
     }
 
     @Test

@@ -133,7 +133,8 @@ public final class CommitHistoryValidator implements HygieneValidator {
     private Finding notCompared(String branch) {
         return Finding.of(Severity.INFO, getClass().getSimpleName(),
                 "Commits were not checked for secrets: could not compare with '" + branch
-                        + "'. Is the branch fetched? CI checkouts are often shallow.", RULE_ID);
+                        + "'. Is the branch fetched? CI checkouts are often shallow.",
+                RULE_ID);
     }
 }
         
