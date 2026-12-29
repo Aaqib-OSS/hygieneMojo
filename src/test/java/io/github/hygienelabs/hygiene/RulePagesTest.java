@@ -35,6 +35,7 @@ class RulePagesTest {
             "HM-BLD-002",                             // a large file
             "HM-GOV-007",                             // a finished jar
             "HM-LIC-001", "HM-LIC-002", "HM-LIC-003", // poms of dependencies in the local repository
+            "HM-SRC-006",                             // the jar of a library in the local repository
             "HM-VLN-001", "HM-VLN-002",               // an answer of OSV.dev
             "HM-GOV-006");                            // a release tag in git
 

@@ -67,7 +67,7 @@ HygieneMojo aims to detect these issues early and provide clear, actionable feed
 * **Validators are pure.** A validator reads the project and returns findings. It never logs, never mutates shared state, and never decides the build outcome.
 * **Run everything, then decide.** Every enabled validator runs before the build result is determined, so one execution shows every problem.
 * **No runtime dependencies.** The plugin ships with nothing beyond the Maven APIs (all `provided`). JSON and SARIF are written by hand.
-* **Local and deterministic by default.** No telemetry, and no network calls unless `checkVulnerabilities` is on. The only external process is `git`: to find out which files are committed or ignored, and for commit validation, baseline mode, the history scan and the migration check.
+* **Local and deterministic by default.** No telemetry, and no network calls unless `checkVulnerabilities` is on. The only external process is `git`: to find out which files are committed or ignored, and for commit validation, baseline mode, the history scan, the migration check and the check for existing helpers.
 * **Never echo secrets.** Secret findings report the file and line, never the value.
 
 [docs/decisions](docs/decisions/index.md) has the reasons for the choices that are hard to change.
@@ -164,7 +164,7 @@ io.github.hygienelabs.hygiene
 └── validator
     ├── HygieneValidator            the validator contract
     ├── ValidationScope             ROOT_ONLY or PER_MODULE
-    ├── *Validator                  one class per policy concern (25)
+    ├── *Validator                  one class per policy concern (26)
     ├── ValidatorFileUtils          directory skipping, file reading, relative paths
     ├── RepositoryFiles             the files that are, or would be, committed
     ├── PomModels                   access to the raw (pre-inheritance) pom
@@ -172,6 +172,8 @@ io.github.hygienelabs.hygiene
     ├── PomLocations                pom line numbers for model elements
     ├── LocalRepositoryPoms         licenses from dependency poms and their parents
     ├── LicenseNames                pom license names and urls to SPDX ids
+    ├── NewHelpers                  static methods in a Java file and their types
+    ├── LibraryHelpers              public static methods in the jar of a library
     ├── JarContents                 libraries inside a jar, also in nested jars
     ├── SbomComponents              libraries that a CycloneDX SBOM lists
     ├── OsvClient                   OSV.dev batch query and vulnerability lookup
@@ -278,6 +280,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-SRC-003` | TodoCommentValidator (opt-in) | root | source files | INFO / WARNING |
 | `HM-SRC-004` | HiddenCharacterValidator | root | source and text files | ERROR / WARNING |
 | `HM-SRC-005` | SourceSuppressionValidator (opt-in) | root | Java/Kotlin sources and comments, including tests | WARNING |
+| `HM-SRC-006` | ExistingHelperValidator (opt-in) | module | changed Java files + jars of libraries | INFO |
 | `HM-SRC-007` | LookAlikeLetterValidator | root | names in `*.java`, including tests | WARNING |
 | `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties | WARNING / INFO |
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
@@ -388,6 +391,12 @@ The names of all files are checked too, with the rules for code. A folder is rep
 
 `MigrationValidator` compares the versioned Flyway migrations with the merge base, to find edited and deleted ones, and with the tip of the branch, to find a version that somebody else merged in the meantime. Versions are compared per `db/migration` folder, subfolders included, as Flyway reads them too. A folder named after a database (`h2`, `postgresql`, the names Spring Boot uses for `{vendor}`, and the short names `postgres` and `mssql`) and the `db/migration` of another module keep their own versions, because a project can have the same migrations for several databases. So do folders such as `master/` and `tenant/` that already share a version on the branch: Flyway would not start if it read them together, so they must be run separately. When the branch can't be read, as in a shallow clone, each folder is compared on its own. The message names each file with its subfolder. Repeatable (`R__`) and undo (`U1__`) migrations are left out.
 
+## Existing Helpers
+
+`ExistingHelperValidator` takes the Java files that differ from the merge base. Git is asked once for the whole build and the modules share the answer. `NewHelpers` finds the static methods in them with regular expressions, after comments and texts are blanked out. It keeps those that only use types of the JDK, because no library can know the types of the project.
+
+`LibraryHelpers` reads the libraries in the pom from the local repository. A Spring Boot starter counts as Spring Core, because hardly any project names that one itself. It loads their classes in a class loader of its own, without initializing them, so no code of a library runs. A method fits when every call of the helper could call it instead. A parameter of the type `Object` only fits an `Object`, otherwise every `isEmpty` would match.
+
 ## SNAPSHOT Dependencies
 
 Modules of the same build are released together, so they are not reported. They are recognized by the full reactor (`getAllProjects`, which also covers `-pl`), or by having the project's own groupId and version, because the reactor has only one entry when Maven runs inside a module.
@@ -461,7 +470,7 @@ In a reactor build the mojo runs once per module. Repository-wide checks scan th
 Each validator therefore declares a `ValidationScope`:
 
 * `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, look-alike letter, AI agent, commit, history, migration, SBOM existence and README version validators.
-* `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities. The comparison of the SBOM with the jar runs there too, because each module has its own jar.
+* `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities. The comparison of the SBOM with the jar and the check for existing helpers run there too, because each module has its own jar and its own libraries.
 
 ```text
 parent (execution root)      ROOT_ONLY + PER_MODULE   scans the whole tree, including modules

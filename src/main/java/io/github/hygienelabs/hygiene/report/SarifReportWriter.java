@@ -51,6 +51,7 @@ public final class SarifReportWriter {
             Map.entry("HM-SRC-003", new Rule("TodoComments", "TODO/FIXME comments", Severity.INFO)),
             Map.entry("HM-SRC-004", new Rule("HiddenCharacters", "Characters that a reviewer can't see", Severity.ERROR)),
             Map.entry("HM-SRC-005", new Rule("SourceSuppressions", "Too many source-code suppressions or disabled tests", Severity.WARNING)),
+            Map.entry("HM-SRC-006", new Rule("ExistingHelper", "A new method does the same as one in a library of the project", Severity.INFO)),
             Map.entry("HM-SRC-007", new Rule("LookAlikeLetters", "Name with letters that only look like Latin ones", Severity.WARNING)),
             Map.entry("HM-BLD-001", new Rule("JavaVersionMismatch", "Inconsistent Java version properties", Severity.WARNING)),
             Map.entry("HM-BLD-002", new Rule("LargeFile", "Large file committed to the repository", Severity.WARNING)),
