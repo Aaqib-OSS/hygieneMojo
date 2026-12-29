@@ -175,12 +175,12 @@ public final class SensitiveFileValidator implements HygieneValidator {
         }
         if (text == null || text.indexOf('\0') >= 0 || text.contains("PRIVATE KEY")) {
             return false;
-
-        String withoutCertificates = withoutCertificates(text);
-                    return !withoutCertificates.equals(text) && withoutCertificates.isBlank();
         }
+            String withoutCertificates = withoutCertificates(text);
+            return !withoutCertificates.equals(text) && withoutCertificates.isBlank();
+    }
             
-            private static boolean isPublicCertificateOnly(File file, List<String> userExtensions) {
+        private static boolean isPublicCertificateOnly(File file, List<String> userExtensions) {
         return isPublicCertificateOnly(file.getName(), readText(file), userExtensions);
     }
 
