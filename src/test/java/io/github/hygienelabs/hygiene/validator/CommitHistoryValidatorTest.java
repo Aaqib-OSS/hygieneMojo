@@ -138,7 +138,7 @@ class CommitHistoryValidatorTest {
     }
 
     @Test
-        void sensitiveFilesAddedAndRemovedAreReported() throws Exception {
+    void sensitiveFilesAddedAndRemovedAreReported() throws Exception {
         commit("server.pem", "x");
         commit("keys.properties", SECRET);
         commit("id_rsa", "x");
@@ -158,7 +158,7 @@ class CommitHistoryValidatorTest {
         }
 
     @Test
-        void sensitiveFileThatIsStillThereIsLeftToSensitiveFileValidator() throws Exception {
+    void sensitiveFileThatIsStillThereIsLeftToSensitiveFileValidator() throws Exception {
         commit("server.pem", "x");
 
         assertThat(run()).isEmpty();
@@ -166,7 +166,7 @@ class CommitHistoryValidatorTest {
         }
 
     @Test
-        void worksBelowTheRepositoryRoot() throws Exception {
+    void worksBelowTheRepositoryRoot() throws Exception {
         commit("service/app.properties", SECRET);
         commit("other/app.properties", SECRET);
         commit("service/app.properties", "x=1\n");
@@ -174,5 +174,13 @@ class CommitHistoryValidatorTest {
 
         assertThat(new CommitHistoryValidator().validate(context(root.resolve("service"), cfg))).singleElement()
                 .satisfies(f -> assertThat(f.location()).isEqualTo(FindingLocation.file("app.properties")));
+    }
+
+@Test
+    void publicCertificateAddedAndRemovedIsNotReported() throws Exception {
+    commit("ca.pem", "-----BEGIN CERTIFICATE-----\nZmFrZQ==\n-----END CERTIFICATE-----\n");
+        TestGit.git(root, "rm", "-q", "ca.pem");
+        commit("app.properties", "x=1");
+        assertThat(run()).isEmpty();
     }
 }
