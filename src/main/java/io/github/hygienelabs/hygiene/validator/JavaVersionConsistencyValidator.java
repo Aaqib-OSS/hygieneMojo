@@ -13,8 +13,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -26,6 +28,9 @@ public final class JavaVersionConsistencyValidator implements HygieneValidator {
     private static final String COMPILER_PLUGIN = "org.apache.maven.plugins:maven-compiler-plugin";
     private static final String PROP_JAVA = "java.version";
     private static final Pattern FIRST_NUMBER = Pattern.compile("(\\d+)");
+    // a tag such as 17-jre or 21-alpine starts with the version. alpine3.19 and ol8-java17 do not, and their numbers
+    // are not the Java version.
+    private static final Pattern JAVA_IN_TAG = Pattern.compile("(?:open-)?(?:jdk|jre)?-?(\\d{1,2})(?!\\d)");
     // a tag such as 17-jre or 21-alpine only means a Java version on an image that is a JDK or a JRE
     private static final Set<String> JAVA_IMAGE_MARKERS = Set.of(
             "jdk", "jre", "openjdk", "temurin", "corretto", "zulu", "liberica", "semeru", "graalvm");
@@ -120,23 +125,49 @@ public final class JavaVersionConsistencyValidator implements HygieneValidator {
         if (!dockerfile.isFile()) {
             return null;
         }
-        String lastFrom = null;
+        Map<String, String> stages = new HashMap<>();
+        String lastImage = null;
         try {
             for (String line : Files.readAllLines(dockerfile.toPath(), StandardCharsets.UTF_8)) {
                 String trimmed = line.trim();
-                if (trimmed.regionMatches(true, 0, "FROM ", 0, 5)) {
-                    lastFrom = trimmed.substring(5).trim();
+                if (!trimmed.regionMatches(true, 0, "FROM ", 0, 5)) {
+                    continue;
                 }
+                String[] tokens = trimmed.split("\\s+");
+                String image = null;
+                String stageName = null;
+                for (int i = 1; i < tokens.length; i++) {
+                    if (tokens[i].startsWith("--")) {
+                        continue; // FROM --platform=linux/amd64 image
+                    }
+                    if ("AS".equalsIgnoreCase(tokens[i]) && i + 1 < tokens.length) {
+                        stageName = tokens[i + 1];
+                        break;
+                    }
+                    if (image == null) {
+                        image = tokens[i];
+                    }
+                }
+                if (image == null) {
+                    continue;
+                }
+                // a stage that starts from an earlier one names it, so the earlier image is the one that runs
+                String resolved = stages.getOrDefault(image, image);
+                if (stageName != null) {
+                    stages.put(stageName, resolved);
+                }
+                lastImage = resolved;
             }
         } catch (IOException e) {
             return null;
         }
-        return lastFrom == null ? null : javaImage(lastFrom.split("\\s+")[0]);
+        return lastImage == null ? null : javaImage(lastImage);
     }
 
-    // eclipse-temurin:17-jre, amazoncorretto:21-alpine and openjdk:11 name the version in the tag. An image that is
-    // not a JDK, and a tag without a version, are left alone.
-    private static DockerImage javaImage(String reference) {
+    // eclipse-temurin:17-jre, amazoncorretto:21-alpine and openjdk:11 name the version at the start of the tag. An
+    // image that is not a JDK, a tag without a version at its start, and a digest after @ are left alone.
+    private static DockerImage javaImage(String from) {
+        String reference = from.split("@")[0];
         int colon = reference.lastIndexOf(':');
         if (colon < 0 || colon == reference.length() - 1) {
             return null;
@@ -145,8 +176,8 @@ public final class JavaVersionConsistencyValidator implements HygieneValidator {
         if (JAVA_IMAGE_MARKERS.stream().noneMatch(image::contains)) {
             return null;
         }
-        Matcher matcher = FIRST_NUMBER.matcher(reference.substring(colon + 1));
-        if (!matcher.find()) {
+        Matcher matcher = JAVA_IN_TAG.matcher(reference.substring(colon + 1));
+        if (!matcher.lookingAt()) {
             return null;
         }
         return new DockerImage(reference, Integer.parseInt(matcher.group(1)));
