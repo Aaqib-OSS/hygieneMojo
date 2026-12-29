@@ -117,4 +117,15 @@ class HygieneConfigurationTest {
         assertThat(cfg.getMigrationPath()).isEqualTo("sql/migrations");
         assertThatThrownBy(() -> cfg.setMigrationPath("/")).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void listSettingsStripWhitespaceAroundValues() {
+        HygieneConfiguration config = new HygieneConfiguration();
+        config.setAdditionalSensitiveExtensions(List.of(".foo", " .vault"));
+        config.setAllowedLicenses(List.of(" Apache-2.0 ", "MIT"));
+        config.setReadmeCandidates(List.of(" README.md", "docs/README.md "));
+        assertThat(config.getAdditionalSensitiveExtensions()).containsExactly(".foo", ".vault");
+        assertThat(config.getAllowedLicenses()).containsExactly("Apache-2.0", "MIT");
+        assertThat(config.getReadmeCandidates()).containsExactly("README.md", "docs/README.md");
+    }
 }

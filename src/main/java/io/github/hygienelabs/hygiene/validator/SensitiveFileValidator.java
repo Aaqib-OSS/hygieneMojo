@@ -79,6 +79,12 @@ public final class SensitiveFileValidator implements HygieneValidator {
         GitignorePatterns gitignore = GitignorePatterns.parse(ValidatorFileUtils.readGitignoreLines(root));
 
         List<Finding> findings = new ArrayList<>();
+        if (git.isEmpty()) {
+            // git was asked and could not answer: .gitignore alone does not tell what is committed
+            String problem = GitFiles.problem(root);
+            if (problem != null) findings.add(Finding.of(Severity.WARNING, getClass().getSimpleName(),
+                    problem, "HM-SEC-003"));
+        }
         for (String path : candidates) {
             String name = ValidatorFileUtils.fileName(path);
             if (git.isPresent() && git.get().tracked().contains(path)) {

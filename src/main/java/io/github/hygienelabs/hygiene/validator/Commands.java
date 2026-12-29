@@ -2,6 +2,7 @@ package io.github.hygienelabs.hygiene.validator;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -24,7 +25,7 @@ final class Commands {
     static Optional<Result> run(ProcessBuilder builder, Duration timeout) throws IOException, InterruptedException {
         Process process = builder.start();
         // reading on this thread would block until the process ends and make the timeout useless
-        CompletableFuture<String> output = CompletableFuture.supplyAsync(() -> read(process));
+        CompletableFuture<String> output = CompletableFuture.supplyAsync(() -> read(process.getInputStream()));
         try {
             String text = output.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
             if (!process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) return Optional.empty();
@@ -43,8 +44,30 @@ final class Commands {
         // Rediscover the worktree from dir, but keep the index selected by a commit hook.
         builder.environment().remove("GIT_DIR");
         builder.environment().remove("GIT_WORK_TREE");
+        // git translates its own messages, and the checks below read them, so ask for English
+        builder.environment().put("LC_ALL", "C");
         builder.command().addAll(args);
         return builder;
+    }
+
+    // the text git wrote to its error stream when the command fails, null when it succeeds or does not finish
+    static String gitError(File dir, String... args) throws IOException, InterruptedException {
+        ProcessBuilder builder = git(dir, List.of(args));
+        Process process = builder.start();
+        CompletableFuture<String> output = CompletableFuture.supplyAsync(() -> read(process.getInputStream()));
+        CompletableFuture<String> error = CompletableFuture.supplyAsync(() -> read(process.getErrorStream()));
+        try {
+            String text = error.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+            output.get(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+            if (!process.waitFor(TIMEOUT.toMillis(), TimeUnit.MILLISECONDS)) return null;
+            return process.exitValue() == 0 ? null : text.strip();
+        } catch (TimeoutException e) {
+            return null;
+        } catch (ExecutionException e) {
+            throw new IOException("could not read the output of " + builder.command(), e.getCause());
+        } finally {
+            process.destroyForcibly();
+        }
     }
 
     // null when the command fails or hangs
@@ -55,9 +78,9 @@ final class Commands {
                 .orElse(null);
     }
 
-    private static String read(Process process) {
+    private static String read(InputStream stream) {
         try {
-            return new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
