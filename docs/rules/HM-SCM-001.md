@@ -2,26 +2,26 @@
 
 **Severity:** WARNING · **Default:** off, turn it on with `-Dhygiene.validateCommits=true` · **Validator:** `ConventionalCommitValidator`
 
-One of the last commits doesn't follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): description`. Merge commits and the messages git writes for `git revert` and for reverting a revert are fine.
+A recent commit subject isn't a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/). A merge commit, or the `Revert "..."` message git writes, is fine.
 
 ## Why it matters
 
-With a common form, tools can write the changelog and find the next version, and people find a change faster.
+`fix: ...` and `feat: ...` say at a glance what a commit does, and tools can build a changelog from them. A free-form subject says neither.
 
 ## Reported
 
 Commit messages:
 
 ```text
-Fixed the login
+update stuff
 ```
 
-### Unknown commit type
+### Type not in the list
 
 Commit messages:
 
 ```text
-update: login page
+wip: half done
 ```
 
 ## Not reported
@@ -29,7 +29,7 @@ update: login page
 Commit messages:
 
 ```text
-feat: add export
+feat: add JSON output
 fix(parser): handle empty input
 ```
 
@@ -38,7 +38,7 @@ fix(parser): handle empty input
 Commit messages:
 
 ```text
-feat!: drop Java 8
+feat!: drop the old option
 ```
 
 ### Two scopes
@@ -46,7 +46,7 @@ feat!: drop Java 8
 Commit messages:
 
 ```text
-fix(github,windows): handle CRLF
+fix(github,windows): handle CRLF in annotations
 ```
 
 ### Merge commit
@@ -54,7 +54,7 @@ fix(github,windows): handle CRLF
 Commit messages:
 
 ```text
-Merge pull request #12 from someone/branch
+Merge pull request #12 from someone/fix
 ```
 
 ### Revert commit
@@ -62,13 +62,27 @@ Merge pull request #12 from someone/branch
 Commit messages:
 
 ```text
-Revert "feat: add export"
+Revert "feat: add JSON output"
 ```
 
 ## Fix
 
-Rewrite the message: `git commit --amend` for the last commit, or `git rebase -i` for older ones.
+Rewrite the subject with `git commit --amend` for the last commit, or `git rebase -i` for an older one. Accepted types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
 
 ## Configuration
 
-`-Dhygiene.commitCount=10` sets how many commits are checked. The default is 10.
+`-Dhygiene.validateCommits=true` turns this check on and sets how many recent commits it reads. Silence the rule in `hygiene.json`:
+
+```json
+{
+  "disabledRules": ["HM-SCM-001"]
+}
+```
+
+Or lower its severity:
+
+```json
+{
+  "severityOverrides": { "HM-SCM-001": "INFO" }
+}
+```
