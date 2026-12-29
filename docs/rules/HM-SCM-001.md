@@ -2,26 +2,26 @@
 
 **Severity:** WARNING · **Default:** off, turn it on with `-Dhygiene.validateCommits=true` · **Validator:** `ConventionalCommitValidator`
 
-A recent commit subject isn't a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/). A merge commit, or the `Revert "..."` message git writes, is fine.
+One of the last commits doesn't follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): description`. Merge commits and the messages git writes for `git revert` and for reverting a revert are fine.
 
 ## Why it matters
 
-`fix: ...` and `feat: ...` say at a glance what a commit does, and tools can build a changelog from them. A free-form subject says neither.
+With a common form, tools can write the changelog and find the next version, and people find a change faster.
 
 ## Reported
 
 Commit messages:
 
 ```text
-update stuff
+Fixed the login
 ```
 
-### Type not in the list
+### Unknown commit type
 
 Commit messages:
 
 ```text
-wip: half done
+update: login page
 ```
 
 ## Not reported
@@ -29,16 +29,8 @@ wip: half done
 Commit messages:
 
 ```text
-feat: add JSON output
-fix(parser): handle empty input
-```
-
-### Breaking change
-
-Commit messages:
-
-```text
-feat!: drop the old option
+fix(login): handle expired session
+feat: export the report as CSV
 ```
 
 ### Two scopes
@@ -46,43 +38,27 @@ feat!: drop the old option
 Commit messages:
 
 ```text
-fix(github,windows): handle CRLF in annotations
+feat(api,web): add the export button
+fix(@acme/ui): align the table
 ```
 
-### Merge commit
+### Breaking change and merge commit
 
 Commit messages:
 
 ```text
-Merge pull request #12 from someone/fix
+feat!: drop support for Java 8
+Merge branch 'main' into feature/export
 ```
 
-### Revert commit
+## How to fix it
 
-Commit messages:
+Write the type first: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert`. A scope in brackets and a `!` for a breaking change are fine.
 
-```text
-Revert "feat: add JSON output"
-```
+## Good to know
 
-## Fix
+If you squash on merge, only the squashed message lands, so this mostly matters for a history you keep as is. It reads the last `-Dhygiene.commitCount=10` commits by default.
 
-Rewrite the subject with `git commit --amend` for the last commit, or `git rebase -i` for an older one. Accepted types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+In the [baseline](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/baseline.md), each commit gets its own fingerprint, so an old message you accept stays accepted and a new one is still reported. See [Accept a finding](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/accept.md) for the file format.
 
-## Configuration
-
-`-Dhygiene.validateCommits=true` turns this check on and sets how many recent commits it reads. Silence the rule in `hygiene.json`:
-
-```json
-{
-  "disabledRules": ["HM-SCM-001"]
-}
-```
-
-Or lower its severity:
-
-```json
-{
-  "severityOverrides": { "HM-SCM-001": "INFO" }
-}
-```
+To accept a finding, turn the rule off in `hygiene.json` with `"disabledRules": ["HM-SCM-001"]`, or set `"severityOverrides": { "HM-SCM-001": "INFO" }` to keep it as a note.
