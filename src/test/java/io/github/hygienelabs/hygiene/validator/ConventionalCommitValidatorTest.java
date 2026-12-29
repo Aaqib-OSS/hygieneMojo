@@ -86,7 +86,7 @@ class ConventionalCommitValidatorTest {
     @Test
     void mergeAndRevertSubjectsAreSkipped() {
         assertThat(check("Merge branch 'main' into feature", "Revert \"feat: thing\"",
-                        "Reapply \"feat: add export\"", "")).isEmpty();
+                "Reapply \"feat: add export\"", "")).isEmpty();
     }
 
     @Test
