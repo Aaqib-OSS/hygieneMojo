@@ -168,31 +168,31 @@ public class HygieneMojo extends AbstractMojo {
     /**
      * Extra extensions for the secret, merge-conflict and hidden character scans.
      */
-    @Parameter
+    @Parameter(property = "hygiene.additionalScannedExtensions")
     private List<String> additionalScannedExtensions = new ArrayList<>();
 
     /**
      * Extra filenames treated as sensitive.
      */
-    @Parameter
+    @Parameter(property = "hygiene.additionalSensitiveFilenames")
     private List<String> additionalSensitiveFilenames = new ArrayList<>();
 
     /**
      * Extra extensions treated as sensitive.
      */
-    @Parameter
+    @Parameter(property = "hygiene.additionalSensitiveExtensions")
     private List<String> additionalSensitiveExtensions = new ArrayList<>();
 
     /**
      * Accepted README names, replaces the defaults.
      */
-    @Parameter
+    @Parameter(property = "hygiene.readmeCandidates")
     private List<String> readmeCandidates = new ArrayList<>();
 
     /**
      * Accepted LICENSE names, replaces the defaults.
      */
-    @Parameter
+    @Parameter(property = "hygiene.licenseCandidates")
     private List<String> licenseCandidates = new ArrayList<>();
 
     /**
@@ -201,13 +201,13 @@ public class HygieneMojo extends AbstractMojo {
      * example below src/main/java, is scanned). A git submodule or another clone inside the project is
      * always skipped, also when it is a module of the build.
      */
-    @Parameter
+    @Parameter(property = "hygiene.additionalSkipDirectories")
     private List<String> additionalSkipDirectories = new ArrayList<>();
 
     /**
      * Extra patterns .gitignore must contain.
      */
-    @Parameter
+    @Parameter(property = "hygiene.additionalRequiredGitignorePatterns")
     private List<String> additionalRequiredGitignorePatterns = new ArrayList<>();
 
     /**
@@ -225,7 +225,7 @@ public class HygieneMojo extends AbstractMojo {
     /**
      * Commit types to accept, replaces the defaults.
      */
-    @Parameter
+    @Parameter(property = "hygiene.allowedCommitTypes")
     private List<String> allowedCommitTypes = new ArrayList<>();
 
     /**
@@ -255,13 +255,13 @@ public class HygieneMojo extends AbstractMojo {
     /**
      * If set, any other license is a WARNING.
      */
-    @Parameter
+    @Parameter(property = "hygiene.allowedLicenses")
     private List<String> allowedLicenses = new ArrayList<>();
 
     /**
      * Licenses that fail the build.
      */
-    @Parameter
+    @Parameter(property = "hygiene.deniedLicenses")
     private List<String> deniedLicenses = new ArrayList<>();
 
     /**
