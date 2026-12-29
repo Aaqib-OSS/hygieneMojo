@@ -164,7 +164,7 @@ io.github.hygienelabs.hygiene
 └── validator
     ├── HygieneValidator            the validator contract
     ├── ValidationScope             ROOT_ONLY or PER_MODULE
-    ├── *Validator                  one class per policy concern (25)
+    ├── *Validator                  one class per policy concern (26)
     ├── ValidatorFileUtils          directory skipping, file reading, relative paths
     ├── RepositoryFiles             the files that are, or would be, committed
     ├── PomModels                   access to the raw (pre-inheritance) pom
@@ -174,6 +174,8 @@ io.github.hygienelabs.hygiene
     ├── LicenseNames                pom license names and urls to SPDX ids
     ├── NewHelpers                  static methods in a Java file and their types
     ├── LibraryHelpers              public static methods in the jar of a library
+    ├── JarContents                 libraries inside a jar, also in nested jars
+    ├── SbomComponents              libraries that a CycloneDX SBOM lists
     ├── OsvClient                   OSV.dev batch query and vulnerability lookup
     ├── GitDiff                     files and lines changed since a baseline branch
     ├── DiffLines                   added lines of a git diff or git log -p
@@ -263,6 +265,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-GOV-004` | SbomExistenceValidator (missing, opt-in) | root | `target/` | WARNING |
 | `HM-GOV-005` | SbomExistenceValidator (empty, opt-in) | root | `target/` | WARNING |
 | `HM-GOV-006` | ReadmeVersionValidator | root | `README.md` + `git tag` | WARNING |
+| `HM-GOV-007` | SbomContentValidator (opt-in) | module | finished jar + SBOM | WARNING / INFO |
 | `HM-DEP-001` | SnapshotDependencyValidator | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-002` | DependencyVersionPinningValidator (ranges, `LATEST`, `RELEASE`) | module | effective + raw model | ERROR / WARNING |
 | `HM-DEP-003` | DependencyVersionPinningValidator (test scope) | module | effective model | WARNING |
@@ -410,6 +413,12 @@ A dependency's license is not in the project's model, it is in the dependency's 
 
 Several `<license>` entries mean the user may choose one. Denied licenses are removed first, and the dependency fails only if nothing is left.
 
+## SBOM and Finished Jar
+
+An SBOM is made from the dependencies that Maven resolved. `SbomContentValidator` compares it with what was really packed. `JarContents` finds the `META-INF/maven/<group>/<artifact>/pom.properties` of each library, in the jar and in the jars inside it. They stay there when the Shade plugin unpacks a library, even if it renames the packages. Class names would find more, but they can't tell the version. A library that is packed inside somebody else's jar is only an INFO, because the user can't take it out. The name of the file tells whether a library is the jar itself or was packed into it.
+
+The jar comes from the project's artifact and the attached ones, so a jar with a classifier counts too. When the goal runs alone, Maven doesn't know them, and `target/<finalName>.jar` is used. Findings have no location, because both files are generated.
+
 ## Vulnerability Check
 
 `OsvClient` sends one `POST /v1/querybatch` for all direct dependencies, following pagination. That endpoint returns only ids, so summary and severity come from one `GET /v1/vulns/{id}` per distinct vulnerability. If such a lookup fails, the vulnerability is still reported, with severity UNKNOWN.
@@ -460,8 +469,8 @@ In a reactor build the mojo runs once per module. Repository-wide checks scan th
 
 Each validator therefore declares a `ValidationScope`:
 
-* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, look-alike letter, AI agent, commit, history, migration, SBOM and README version validators.
-* `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities. The check for existing helpers runs there too, because each module has its own libraries.
+* `ROOT_ONLY`: runs only where `MavenProject.isExecutionRoot()` is true. These are the file existence, `.gitignore`, secret, sensitive-file, large-file, merge-conflict, `System.out`, TODO, hidden character, look-alike letter, AI agent, commit, history, migration, SBOM existence and README version validators.
+* `PER_MODULE`: runs in every module. These are the model checks: SNAPSHOTs, version ranges, test scope, duplicates, plugin versions, Java version, licenses and vulnerabilities. The comparison of the SBOM with the jar and the check for existing helpers run there too, because each module has its own jar and its own libraries.
 
 ```text
 parent (execution root)      ROOT_ONLY + PER_MODULE   scans the whole tree, including modules
