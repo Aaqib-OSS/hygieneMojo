@@ -64,7 +64,7 @@ public class SystemOutValidator implements HygieneValidator{
                 findings.add(Finding.of(Severity.WARNING,
                     getClass().getSimpleName(),
                     "Console output call detected: "
-                        + file.getAbsolutePath() + ":" + (i + 1)
+                        + ValidatorFileUtils.relativePath(projectRoot, file) + ":" + (i + 1)
                         + " — '" + call + "' should be replaced with a logger.",
                     "HM-SRC-002",
                     FindingLocation.at(ValidatorFileUtils.relativePath(projectRoot, file), i + 1)

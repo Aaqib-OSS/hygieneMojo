@@ -8,6 +8,7 @@ import io.github.hygienelabs.hygiene.model.ValidationContext;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class LargeFileValidator implements HygieneValidator {
 
@@ -43,8 +44,9 @@ public final class LargeFileValidator implements HygieneValidator {
                             Severity.WARNING,
                             getClass().getSimpleName(),
                             String.format(
+                        Locale.ROOT,
                                     "Large file detected: %s (%.2f MB) — consider using Git LFS or removing from version control.",
-                                    entry.getAbsolutePath(),
+                                    ValidatorFileUtils.relativePath(context.getProjectRoot(), entry),
                                     (double) size / BYTES_PER_MB
                             ),
                             "HM-BLD-002",

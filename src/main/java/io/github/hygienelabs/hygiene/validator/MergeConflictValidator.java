@@ -74,7 +74,7 @@ public final class MergeConflictValidator implements HygieneValidator {
                         Severity.ERROR,
                         getClass().getSimpleName(),
                         "Unresolved merge conflict marker at "
-                                + file.getAbsolutePath() + ":" + (i + 1)
+                                + ValidatorFileUtils.relativePath(projectRoot, file) + ":" + (i + 1)
                                 + " — '" + line.trim() + "'",
                         "HM-SRC-001",
                         FindingLocation.at(ValidatorFileUtils.relativePath(projectRoot, file), i + 1)

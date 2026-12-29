@@ -11,6 +11,7 @@ import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 import static io.github.hygienelabs.hygiene.TestProjects.project;
 import static io.github.hygienelabs.hygiene.TestProjects.write;
@@ -82,5 +83,22 @@ class LargeFileValidatorTest {
         cfg.setAdditionalSkipDirectories(List.of("vendor"));
 
         assertThat(validator.validate(context(cfg))).isEmpty();
+    }
+
+    @Test
+    void messageUsesPathFromProjectFolderAndRootLocale() throws Exception {
+        sized(root.resolve("assets/video.mp4"), 2 * 1024 * 1024);
+        Locale previous = Locale.getDefault();
+        Locale.setDefault(Locale.GERMAN);
+        try {
+            assertThat(validator.validate(context(new HygieneConfiguration())))
+                    .singleElement()
+                    .satisfies(f -> assertThat(f.message())
+                            .contains("assets/video.mp4")
+                            .contains("2.00 MB")
+                            .doesNotContain(root.toString()));
+        } finally {
+            Locale.setDefault(previous);
+        }
     }
 }

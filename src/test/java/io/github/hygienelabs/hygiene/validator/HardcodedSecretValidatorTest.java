@@ -1119,4 +1119,15 @@ class HardcodedSecretValidatorTest {
 
         assertTimeoutPreemptively(Duration.ofSeconds(10), () -> new HardcodedSecretValidator().validate(context(root)));
     }
+
+    @Test
+    void messageUsesPathFromProjectFolder() throws Exception {
+        write(root, "src/main/resources/application.properties", "db.password=hunter2hunter2\n");
+
+        assertThat(new HardcodedSecretValidator().validate(context(root)))
+                .singleElement()
+                .satisfies(f -> assertThat(f.message())
+                        .contains("src/main/resources/application.properties")
+                        .doesNotContain(root.toString()));
+    }
 }
