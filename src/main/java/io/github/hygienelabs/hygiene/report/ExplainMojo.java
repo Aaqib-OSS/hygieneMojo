@@ -15,6 +15,7 @@ import java.util.Map;
 @Mojo(name = "explain", requiresProject = false, aggregator = true, threadSafe = true)
 public final class ExplainMojo extends AbstractMojo {
 
+    /** The rule ID to explain, for example HM-SEC-001. */
     @Parameter(property = "hygiene.rule")
     private String rule;
 
