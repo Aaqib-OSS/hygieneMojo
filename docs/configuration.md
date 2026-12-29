@@ -47,6 +47,7 @@ On the command line, list settings are comma-separated, so a value that itself c
 | `failOnWarning` | `hygiene.failOnWarning` | `false` | also fail on WARNING findings |
 | `generateReport` | `hygiene.generateReport` | `true` | write `target/hygiene-report.json` |
 | `generateSarif` | `hygiene.generateSarif` | `true` | write `target/hygiene-report.sarif` |
+| `githubStepSummary` | `hygiene.githubStepSummary` | `false` | append the findings as a Markdown table to the GitHub Actions job summary |
 | `maxFileSizeMb` | `hygiene.maxFileSizeMb` | `10` | large-file threshold |
 | `checkSystemOut` | `hygiene.checkSystemOut` | `false` | report console output in main sources |
 | `checkTodos` | `hygiene.checkTodos` | `false` | count TODO comments |
