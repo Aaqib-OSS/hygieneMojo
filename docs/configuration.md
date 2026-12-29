@@ -35,6 +35,8 @@ mvn verify -Dhygiene.skip=true
 </configuration>
 ```
 
+On the command line, list settings are comma-separated, so a value that itself contains a comma cannot be given this way; for licenses, use SPDX IDs such as `Apache-2.0` instead.
+
 ## All settings
 
 | Parameter | Property | Default | Description |
