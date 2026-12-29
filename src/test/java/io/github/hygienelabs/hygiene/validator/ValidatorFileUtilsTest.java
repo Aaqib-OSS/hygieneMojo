@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -141,5 +142,15 @@ class ValidatorFileUtilsTest {
         assertThat(ValidatorFileUtils.isTestSourceDirectory(root.toFile(), root.resolve("module-a/src/test").toFile())).isTrue();
         assertThat(ValidatorFileUtils.isTestSourceDirectory(root.toFile(), root.resolve("src/main").toFile())).isFalse();
         assertThat(ValidatorFileUtils.isTestSourceDirectory(root.toFile(), root.resolve("src/testing").toFile())).isFalse();
+    }
+
+    @Test
+    void readLinesOfLatin1File() throws Exception {
+        Path properties = root.resolve("app.properties");
+        Files.write(properties, "# Pr\u00fcfung\ndb.password=hunter2hunter2\n"
+                .getBytes(StandardCharsets.ISO_8859_1));
+
+        assertThat(ValidatorFileUtils.readLinesSilently(properties.toFile()))
+                .containsExactly("# Pr\u00fcfung", "db.password=hunter2hunter2");
     }
 }

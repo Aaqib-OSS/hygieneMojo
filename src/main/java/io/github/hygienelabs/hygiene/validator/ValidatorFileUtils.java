@@ -5,6 +5,7 @@ import io.github.hygienelabs.hygiene.model.ValidationContext;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.MalformedInputException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -103,7 +104,23 @@ public final class ValidatorFileUtils {
         try {
             return Files.readAllLines(file.toPath());
         } catch (MalformedInputException e) {
+            return readLinesAsLatin1(file);
+        } catch (IOException e) {
             return Collections.emptyList();
+        }
+    }
+
+    // older .properties files are ISO-8859-1, and that decoding never fails, so a zero
+    // byte is what tells a binary file apart from a text file in another encoding
+    private static List<String> readLinesAsLatin1(File file) {
+        try {
+            byte[] bytes = Files.readAllBytes(file.toPath());
+            for (byte b : bytes) {
+                if (b == 0) {
+                    return Collections.emptyList();
+                }
+            }
+            return new String(bytes, StandardCharsets.ISO_8859_1).lines().toList();
         } catch (IOException e) {
             return Collections.emptyList();
         }
