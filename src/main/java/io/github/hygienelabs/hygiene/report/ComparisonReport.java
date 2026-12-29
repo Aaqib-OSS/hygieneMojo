@@ -19,7 +19,8 @@ public final class ComparisonReport {
     private ComparisonReport() {}
 
     public static void write(Path file, String branch, String commit, CodeComparison comparison,
-                             Collection<String> notCompared) throws IOException {
+                             Collection<String> notCompared)
+            throws IOException {
         Files.createDirectories(file.toAbsolutePath().getParent());
         Files.writeString(file, toJson(branch, commit, comparison, notCompared));
     }

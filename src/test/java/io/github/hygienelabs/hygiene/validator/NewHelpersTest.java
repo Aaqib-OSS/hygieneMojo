@@ -95,9 +95,11 @@ class NewHelpersTest {
     void findsCallsOfALibrary() {
         String type = "org.apache.commons.lang3.StringUtils";
 
-        assertThat(new NewHelpers("import " + type + ";\nclass A { boolean b = StringUtils . isBlank(\"\"); }").calls(type, "isBlank")).isTrue();
+        assertThat(new NewHelpers("import " + type + ";\nclass A { boolean b = StringUtils . isBlank(\"\"); }").calls(type, "isBlank"))
+                .isTrue();
         assertThat(new NewHelpers("class A { boolean b = " + type + ".isBlank(\"\"); }").calls(type, "isBlank")).isTrue();
-        assertThat(new NewHelpers("import " + type + ";\nclass A { boolean b = StringUtils.isEmpty(\"\"); }").calls(type, "isBlank")).isFalse();
+        assertThat(new NewHelpers("import " + type + ";\nclass A { boolean b = StringUtils.isEmpty(\"\"); }").calls(type, "isBlank"))
+                .isFalse();
         assertThat(new NewHelpers("class A { boolean b = StringUtils.isBlank(\"\"); }").calls(type, "isBlank")).isFalse();
     }
 
@@ -118,6 +120,7 @@ class NewHelpersTest {
 
     @Test
     void theSignatureIsShort() {
-        assertThat(new Helper("join", List.of(String[].class, char.class), String.class, 1, 1).signature()).isEqualTo("join(String[], char)");
+        assertThat(new Helper("join", List.of(String[].class, char.class), String.class, 1, 1).signature())
+                .isEqualTo("join(String[], char)");
     }
 }

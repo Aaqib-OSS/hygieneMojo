@@ -19,7 +19,8 @@ final class NewHelpers {
             + "(?<variables>" + GENERICS + "\\s*)?"
             + "(?<type>[\\w.$]+(?:\\s*" + GENERICS + ")?(?:\\s*\\[\\s*])*)\\s+(?<name>" + NAME + ")"
             + "\\s*\\((?<parameters>[^(){};]*)\\)[^(){};=]*\\{");
-    private static final Pattern PARAMETER = Pattern.compile("(?:final\\s+)?(?<type>.+?)\\s*\\b" + NAME + "\\s*(?<array>(?:\\[\\s*]\\s*)*)", Pattern.DOTALL);
+    private static final Pattern PARAMETER =
+            Pattern.compile("(?:final\\s+)?(?<type>.+?)\\s*\\b" + NAME + "\\s*(?<array>(?:\\[\\s*]\\s*)*)", Pattern.DOTALL);
     private static final Pattern ANNOTATION = Pattern.compile("@(?!interface\\b)[\\w.]+(?:\\s*\\([^()]*\\))?");
     private static final Pattern IMPORT = Pattern.compile("\\bimport\\s+([\\w.]+(?:\\.\\*)?)\\s*;");
     private static final Pattern INNER_GENERICS = Pattern.compile("<[^<>]*>");
@@ -34,7 +35,7 @@ final class NewHelpers {
             "getName", "getPath", "getProperty", "hash", "hashCode", "isValid", "normalize", "parse", "toString", "valueOf");
 
     private static final Map<String, Class<?>> PRIMITIVES = List.<Class<?>>of(void.class, boolean.class, byte.class,
-                    char.class, short.class, int.class, long.class, float.class, double.class).stream()
+            char.class, short.class, int.class, long.class, float.class, double.class).stream()
             .collect(Collectors.toUnmodifiableMap(Class::getName, type -> type));
 
     record Helper(String name, List<Class<?>> parameters, Class<?> returnType, int line, int lastLine) {
@@ -51,7 +52,7 @@ final class NewHelpers {
     NewHelpers(String source) {
         code = blank(ANNOTATION, blank(COMMENT_OR_TEXT, source));
         imports = IMPORT.matcher(code).results().map(match -> match.group(1)).toList();
-        for (Matcher method = METHOD.matcher(code); method.find(); ) {
+        for (Matcher method = METHOD.matcher(code); method.find();) {
             add(method);
         }
     }

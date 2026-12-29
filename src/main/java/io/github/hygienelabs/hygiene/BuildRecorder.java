@@ -129,13 +129,13 @@ public class BuildRecorder extends AbstractMavenLifecycleParticipant {
                 case "mojoSucceeded", "mojoFailed" -> goalEnded();
                 // before the listener, it prints whether the build was successful
                 case "sessionEnded" -> finish(event.getSession());
-                default -> { }
+                default -> {}
             }
             Object result = passOn(method, arguments);
             switch (method.getName()) {
                 case "sessionStarted" -> start();
                 case "mojoStarted" -> goalStarted(event.getMojoExecution());
-                default -> { }
+                default -> {}
             }
             return result;
         }
@@ -269,7 +269,8 @@ public class BuildRecorder extends AbstractMavenLifecycleParticipant {
                     .map(BuildAction::what).collect(Collectors.toSet());
             return actions.stream()
                     .filter(action -> action.kind() != Kind.WRITE || !maven.contains(action.what())
-                            || action.goals().isEmpty()).toList();
+                            || action.goals().isEmpty())
+                    .toList();
         }
 
         // what git sees and the recording doesn't have

@@ -331,7 +331,7 @@ class BuildRecorderTest {
 
     @Test
     void cleanLeavesNoNewTarget() throws Exception {
-        build("org.apache.maven.plugins", "maven-clean-plugin", "clean", () -> { });
+        build("org.apache.maven.plugins", "maven-clean-plugin", "clean", () -> {});
 
         assertThat(root.resolve("target")).doesNotExist();
         assertThat(log).isEmpty();

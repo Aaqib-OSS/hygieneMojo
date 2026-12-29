@@ -155,7 +155,8 @@ class CodeComparisonTest {
         String user = "package p; import java.util.*; class A { List a; }";
         compare(Map.of("p/A.java", user, "p/B.java", "package p; class B { }"),
                 Map.of("p/A.java", "// new\n" + user, "p/B.java", "package p; /* new */ class B { }",
-                        "p/List.java", "package p; class List {}"), OPTIONS);
+                        "p/List.java", "package p; class List {}"),
+                OPTIONS);
 
         assertThat(comparison.unknown()).containsExactly(Map.entry("src/p/A.java", "the old version could mean another class"));
         assertThat(comparison.changed()).containsExactly(new ChangedClass("p.List", "src/p/List.java", Kind.NEW, List.of()));
@@ -199,8 +200,8 @@ class CodeComparisonTest {
                     String value = element.getAnnotationMirrors().get(0).getElementValues().values().iterator().next().toString();
                     String name = element.getSimpleName() + "Names";
                     try (Writer code = processingEnv.getFiler().createSourceFile(name, element).openWriter();
-                         Writer text = processingEnv.getFiler()
-                                 .createResource(StandardLocation.CLASS_OUTPUT, "", "names.txt", element).openWriter()) {
+                            Writer text = processingEnv.getFiler()
+                                    .createResource(StandardLocation.CLASS_OUTPUT, "", "names.txt", element).openWriter()) {
                         code.write("class " + name + " { static final String NAME = " + value + "; }");
                         text.write(value);
                     } catch (IOException e) {

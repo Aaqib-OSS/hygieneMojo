@@ -49,7 +49,7 @@ public final class CodeComparison {
      * @param options what javac is told to do
      */
     public record Module(String name, List<Source> before, List<Source> now, Path classes,
-                         Collection<Path> outputs, List<Path> classpath, List<String> options) {}
+            Collection<Path> outputs, List<Path> classpath, List<String> options) {}
 
     /**
      * A class that isn't the same.
@@ -240,7 +240,7 @@ public final class CodeComparison {
             case CODE -> changed.add(new ChangedClass(name, source, Kind.CHANGED,
                     List.copyOf(old.content().differentMembers(now.content()))));
             case ORDER -> changed.add(new ChangedClass(name, source, Kind.ORDER, List.of()));
-            case NONE -> { }
+            case NONE -> {}
         }
     }
 

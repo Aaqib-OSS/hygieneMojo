@@ -222,7 +222,7 @@ class BuildRecordingTest {
     void namesTheFileOfASocket() throws Exception {
         UnixDomainSocketAddress address = UnixDomainSocketAddress.of(home.resolve("A.sock"));
         try (BuildRecording recording = BuildRecording.start();
-             ServerSocketChannel server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(address)) {
+                ServerSocketChannel server = ServerSocketChannel.open(StandardProtocolFamily.UNIX).bind(address)) {
             recording.goalStarted(GENERATE);
             try (SocketChannel client = SocketChannel.open(address); SocketChannel other = server.accept()) {
                 client.write(ByteBuffer.wrap(new byte[]{1}));
