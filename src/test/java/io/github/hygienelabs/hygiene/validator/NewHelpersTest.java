@@ -65,6 +65,14 @@ class NewHelpersTest {
         assertThat(signatures(code)).isEmpty();
     }
 
+    // no compiler accepts these, but such a file must not stop the check
+    @ParameterizedTest
+    @ValueSource(strings = {"<&>", "<&&>", "<&, T>", "<T, &>", "<T &>", "<T extends>", "<,>", "<>"})
+    void brokenTypeParametersDoNotHideTheNextMethod(String variables) {
+        assertThat(signatures("static " + variables + " void broken(int a) {}\nstatic boolean isBlank(String s) {}"))
+                .contains("boolean isBlank(String)");
+    }
+
     @Test
     void knowsTheLines() {
         NewHelpers file = new NewHelpers("""
