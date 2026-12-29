@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static io.github.hygienelabs.hygiene.TestProjects.write;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -187,6 +188,25 @@ class BuildRecordingTest {
             assertThat(recording.goalsThatWrote(started.minusMillis(16))).containsExactly(GENERATE);
             assertThat(recording.goalsThatWrote(during)).containsExactly(GENERATE);
             assertThat(recording.goalsThatWrote(Instant.now().plusSeconds(60))).containsExactly(COMPILE);
+        }
+    }
+
+    // the recording has a clock of its own, and a goal can end right after it wrote a file
+    @Test
+    void comparesFilesWithTheClockOfTheSystem() throws Exception {
+        Instant noon = Instant.parse("2026-01-01T12:00:00Z");
+        AtomicReference<Instant> now = new AtomicReference<>(noon);
+        try (BuildRecording recording = BuildRecording.start(now::get)) {
+            recording.goalStarted(GENERATE);
+            now.set(noon.plusSeconds(5));
+            recording.goalEnded();
+            now.set(noon.plusSeconds(10));
+            recording.goalStarted(COMPILE);
+            recording.stop(places);
+
+            assertThat(recording.goalsThatWrote(noon.plusSeconds(5))).containsExactly(GENERATE);
+            assertThat(recording.goalsThatWrote(noon.plusSeconds(7))).isEmpty();
+            assertThat(recording.goalsThatWrote(noon.plusSeconds(12))).containsExactly(COMPILE);
         }
     }
 

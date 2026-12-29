@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -28,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -62,19 +64,22 @@ public final class BuildRecording implements AutoCloseable {
     // the goal is null when it has ended
     private record Change(long number, long thread, Instant at, Goal goal) {}
 
-    // alive are the threads at the end of the goal, sorted
-    private record Run(Goal goal, long thread, Instant from, Instant to, long[] alive) {
-        boolean covers(Instant time) {
-            return overlaps(time, time);
-        }
-
+    private record Span(Instant from, Instant to) {
         boolean overlaps(Instant first, Instant last) {
             return !last.isBefore(from) && !first.isAfter(to);
         }
+    }
+
+    // recorded has the clock of the recording, system the one that files have too. alive are the threads at the end
+    // of the goal, sorted
+    private record Run(Goal goal, long thread, Span recorded, Span system, long[] alive) {
+        boolean covers(Instant time) {
+            return recorded.overlaps(time, time);
+        }
 
         // a new thread only gets into the recording when it begins to run, a short goal can be over by then
-        boolean made(long thread, Instant recorded) {
-            return covers(recorded) || recorded.isAfter(to) && Arrays.binarySearch(alive, thread) >= 0;
+        boolean made(long thread, Instant start) {
+            return covers(start) || start.isAfter(recorded.to()) && Arrays.binarySearch(alive, thread) >= 0;
         }
     }
 
@@ -83,10 +88,13 @@ public final class BuildRecording implements AutoCloseable {
     private record Start(long parent, String name, Instant at) {}
 
     private final Recording recording = new Recording();
+    private final InstantSource clock;
     private final AtomicLong number = new AtomicLong();
     private final long mavenThread = Thread.currentThread().getId();
     // the number of the event at the start of a goal
     private final Map<Long, Goal> goalOfNumber = new ConcurrentHashMap<>();
+    // the number of each event. the clock of the recording slowly drifts away from the one of the system
+    private final Map<Long, Instant> systemTimes = new ConcurrentHashMap<>();
     // the number of the event at the end of a goal, and the threads at that time
     private final Map<Long, long[]> alive = new ConcurrentHashMap<>();
     // in the order in which they ended
@@ -94,11 +102,17 @@ public final class BuildRecording implements AutoCloseable {
     private final Map<Long, Start> starts = new HashMap<>();
     private boolean complete = true;
 
-    private BuildRecording() {}
+    private BuildRecording(InstantSource clock) {
+        this.clock = clock;
+    }
 
     // throws an exception when this jvm has no flight recorder
     public static BuildRecording start() {
-        BuildRecording started = new BuildRecording();
+        return start(InstantSource.system());
+    }
+
+    static BuildRecording start(InstantSource clock) {
+        BuildRecording started = new BuildRecording(clock);
         started.recording.setName("HygieneMojo");
         for (String event : FILES_AND_SERVERS) {
             // otherwise short ones are left out, and newer versions of java stop after 100 in a second
@@ -133,7 +147,8 @@ public final class BuildRecording implements AutoCloseable {
         return Arrays.stream(threads, 0, count).mapToLong(Thread::getId).sorted().toArray();
     }
 
-    private static void change(long number) {
+    private void change(long number) {
+        systemTimes.put(number, clock.instant());
         GoalEvent event = new GoalEvent();
         event.number = number;
         event.commit();
@@ -210,12 +225,14 @@ public final class BuildRecording implements AutoCloseable {
             Change started = change.goal() != null
                     ? running.put(change.thread(), change) : running.remove(change.thread());
             if (started != null) {
-                runs.add(new Run(started.goal(), started.thread(), started.at(), change.at(),
+                runs.add(new Run(started.goal(), started.thread(), new Span(started.at(), change.at()),
+                        new Span(systemTimes.get(started.number()), systemTimes.get(change.number())),
                         alive.getOrDefault(change.number(), new long[0])));
             }
         }
         // still running when the recording ended
-        running.values().forEach(started -> runs.add(new Run(started.goal(), started.thread(), started.at(), Instant.MAX, new long[0])));
+        running.values().forEach(started -> runs.add(new Run(started.goal(), started.thread(),
+                new Span(started.at(), Instant.MAX), new Span(systemTimes.get(started.number()), Instant.MAX), new long[0])));
     }
 
     // empty for maven itself
@@ -228,7 +245,7 @@ public final class BuildRecording implements AutoCloseable {
         while (!goalThreads.contains(thread)) {
             Start start = starts.get(thread);
             if (start == null || start.name() == null || start.name().startsWith(SHARED_THREADS)) {
-                return goalsBetween(moment.at(), moment.at());
+                return goals(run -> run.covers(moment.at()));
             }
             for (Run run : runs) {
                 if (run.thread() == start.parent() && run.made(thread, start.at())) return List.of(run.goal());
@@ -246,11 +263,11 @@ public final class BuildRecording implements AutoCloseable {
 
     // the goals that can have written a file with this time
     public List<Goal> goalsThatWrote(Instant fileTime) {
-        return goalsBetween(fileTime, fileTime.plus(FILE_CLOCK));
+        return goals(run -> run.system().overlaps(fileTime, fileTime.plus(FILE_CLOCK)));
     }
 
-    private List<Goal> goalsBetween(Instant first, Instant last) {
-        return runs.stream().filter(run -> run.overlaps(first, last)).map(Run::goal)
+    private List<Goal> goals(Predicate<Run> ran) {
+        return runs.stream().filter(ran).map(Run::goal)
                 .distinct().sorted(Comparator.comparing(Goal::toString)).toList();
     }
 
