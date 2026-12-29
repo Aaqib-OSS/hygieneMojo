@@ -53,7 +53,7 @@ Merge branch 'main' into feat/login
 
 ## How to fix it
 
-Write the type first: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert`. Set your own list with `"allowedCommitTypes": ["feat", "fix"]` in `hygiene.json`, or `-Dhygiene.allowedCommitTypes=feat,fix` on the command line. A scope in brackets and a `!` for a breaking change are fine.
+Write the type first, then the description: `feat: add login`. The accepted types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`. Set your own list with `"allowedCommitTypes": ["feat", "fix"]` in `hygiene.json`, or `-Dhygiene.allowedCommitTypes=feat,fix` on the command line.
 
 ## Good to know
 
@@ -63,4 +63,4 @@ It skips commits a bot wrote, like dependabot, renovate and the GitHub web edito
 
 ## Accept a finding or turn the rule off
 
-To accept one finding, turn the rule off in `hygiene.json` with `"disabledRules": ["HM-SCM-001"]`, or set `"severityOverrides": { "HM-SCM-001": "INFO" }` to keep it as a note. See [Accept a finding](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/accept.md) for the other options.
+To accept one finding, add its fingerprint to the baseline file, `hygiene-baseline.json`. See [Accept a finding](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/accept.md) for the file format. To turn the rule off, set `"disabledRules": ["HM-SCM-001"]` in `hygiene.json`, or `"severityOverrides": { "HM-SCM-001": "INFO" }` to keep it as a note.
