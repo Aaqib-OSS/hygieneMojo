@@ -29,39 +29,46 @@ update: login page
 Commit messages:
 
 ```text
-fix(login): accept passwords with spaces
-feat: export orders as CSV
+feat: add export
+fix(parser): handle empty input
 ```
 
-### Two scopes and a reapplied revert
+### Breaking change
 
 Commit messages:
 
 ```text
-feat(api,web): add login
-fix(@acme/ui): handle null
-Reapply "feat: add export"
+feat!: drop Java 8
 ```
 
-### Breaking change and merge commit
+### Two scopes
 
 Commit messages:
 
 ```text
-feat!: drop support for Java 11
-Merge branch 'main' into feat/login
+fix(github,windows): handle CRLF
 ```
 
-## How to fix it
+### Merge commit
 
-Write the type first, for example `feat`, `fix`, `docs` or `test`. `git commit --amend` changes the last message, as long as it isn't pushed. `allowedCommitTypes` sets the types that you accept, `commitCheckCount` (20) how many commits are checked.
+Commit messages:
 
-## Good to know
+```text
+Merge pull request #12 from someone/branch
+```
 
-If you squash pull requests, the title of the pull request becomes the message.
+### Revert commit
 
-In [baseline mode](../existing-projects.md#baseline-mode), only the commits that your branch adds are checked.
+Commit messages:
 
-## Accept a finding or turn the rule off
+```text
+Revert "feat: add export"
+```
 
-To accept one finding until a date, add a [waiver](../existing-projects.md#waivers) with `"ruleId": "HM-SCM-001"`. To turn the rule off, use `-Dhygiene.disabledRules=HM-SCM-001` or `<disabledRules>` in the [pom](../configuration.md).
+## Fix
+
+Rewrite the message: `git commit --amend` for the last commit, or `git rebase -i` for older ones.
+
+## Configuration
+
+`-Dhygiene.commitCount=10` sets how many commits are checked. The default is 10.
