@@ -114,4 +114,15 @@ class SystemOutValidatorTest {
 
         assertThat(validator.validate(context(root, enabled()))).hasSize(5);
     }
+
+    @Test
+    void messageUsesPathFromProjectFolder() throws Exception {
+        write(root, "src/main/java/A.java", "class A { void f() { System.out.println(1); } }\n");
+
+        assertThat(validator.validate(context(root, enabled())))
+                .singleElement()
+                .satisfies(f -> assertThat(f.message())
+                        .contains("src/main/java/A.java")
+                        .doesNotContain(root.toString()));
+    }
 }

@@ -115,4 +115,15 @@ class MergeConflictValidatorTest {
 
         assertThat(validator.validate(context(root))).isEmpty();
     }
+
+    @Test
+    void messageUsesPathFromProjectFolder() throws Exception {
+        write(root, "src/main/java/A.java", conflict());
+
+        assertThat(validator.validate(context(root)))
+                .isNotEmpty()
+                .allSatisfy(f -> assertThat(f.message())
+                        .contains("src/main/java/A.java")
+                        .doesNotContain(root.toString()));
+    }
 }
