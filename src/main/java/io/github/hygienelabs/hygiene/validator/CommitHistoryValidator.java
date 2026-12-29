@@ -71,9 +71,9 @@ public final class CommitHistoryValidator implements HygieneValidator {
             reported.add(path);
             findings.add(Finding.of(Severity.ERROR, getClass().getSimpleName(),
                     "Commit " + line.commit() + " added a potential secret to " + path + ":" + line.line()
-                        + " that was removed later — matched pattern: " + match
-                        + ". It is still in the history: replace the credential, and squash or rewrite"
-                        + " the commits before they are merged.",
+                    + " that was removed later — matched pattern: " + match
+                    + ". It is still in the history: replace the credential, and squash or rewrite"
+                    + " the commits before they are merged.",
                 RULE_ID, committed.contains(path) ? FindingLocation.file(path) : null));
         }
         return List.copyOf(findings);

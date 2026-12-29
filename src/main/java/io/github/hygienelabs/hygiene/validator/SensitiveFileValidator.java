@@ -164,7 +164,7 @@ public final class SensitiveFileValidator implements HygieneValidator {
      * {@code additionalSensitiveExtensions} is always reported by name, and so is a file that cannot be read as text,
      * that also holds a private key, or that holds anything besides base64 between the certificate markers.
      */
-        private static boolean isPublicCertificateOnly(String name, String text,
+    private static boolean isPublicCertificateOnly(String name, String text,
                                                                    List<String> userExtensions) {
         String lower = name.toLowerCase(Locale.ROOT);
         if (CERTIFICATE_EXTENSIONS.stream().noneMatch(lower::endsWith)) {
@@ -176,11 +176,11 @@ public final class SensitiveFileValidator implements HygieneValidator {
         if (text == null || text.indexOf('\0') >= 0 || text.contains("PRIVATE KEY")) {
             return false;
         }
-            String withoutCertificates = withoutCertificates(text);
-            return !withoutCertificates.equals(text) && withoutCertificates.isBlank();
+        String withoutCertificates = withoutCertificates(text);
+        return !withoutCertificates.equals(text) && withoutCertificates.isBlank();
     }
-            
-        private static boolean isPublicCertificateOnly(File file, List<String> userExtensions) {
+
+    private static boolean isPublicCertificateOnly(File file, List<String> userExtensions) {
         return isPublicCertificateOnly(file.getName(), readText(file), userExtensions);
     }
 

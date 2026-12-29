@@ -155,32 +155,32 @@ class CommitHistoryValidatorTest {
             assertThat(f.severity()).isEqualTo(Severity.ERROR);
             assertThat(f.ruleId()).isEqualTo("HM-SEC-004");
         });
-        }
-
-    @Test
-    void sensitiveFileThatIsStillThereIsLeftToSensitiveFileValidator() throws Exception {
-        commit("server.pem", "x");
-
-        assertThat(run()).isEmpty();
-        assertThat(new SensitiveFileValidator().validate(context(root))).hasSize(1);
-        }
-
-    @Test
-    void worksBelowTheRepositoryRoot() throws Exception {
-        commit("service/app.properties", SECRET);
-        commit("other/app.properties", SECRET);
-        commit("service/app.properties", "x=1\n");
-        commit("other/app.properties", "x=1\n");
-
-        assertThat(new CommitHistoryValidator().validate(context(root.resolve("service"), cfg))).singleElement()
-                .satisfies(f -> assertThat(f.location()).isEqualTo(FindingLocation.file("app.properties")));
     }
 
-@Test
-    void publicCertificateAddedAndRemovedIsNotReported() throws Exception {
-    commit("ca.pem", "-----BEGIN CERTIFICATE-----\nZmFrZQ==\n-----END CERTIFICATE-----\n");
-        TestGit.git(root, "rm", "-q", "ca.pem");
-        commit("app.properties", "x=1");
-        assertThat(run()).isEmpty();
+        @Test
+        void sensitiveFileThatIsStillThereIsLeftToSensitiveFileValidator() throws Exception {
+            commit("server.pem", "x");
+
+            assertThat(run()).isEmpty();
+            assertThat(new SensitiveFileValidator().validate(context(root))).hasSize(1);
+        }
+
+        @Test
+        void worksBelowTheRepositoryRoot() throws Exception {
+            commit("service/app.properties", SECRET);
+            commit("other/app.properties", SECRET);
+            commit("service/app.properties", "x=1\n");
+            commit("other/app.properties", "x=1\n");
+
+            assertThat(new CommitHistoryValidator().validate(context(root.resolve("service"), cfg))).singleElement()
+                    .satisfies(f -> assertThat(f.location()).isEqualTo(FindingLocation.file("app.properties")));
+        }
+
+    @Test
+        void publicCertificateAddedAndRemovedIsNotReported() throws Exception {
+                commit("ca.pem", "-----BEGIN CERTIFICATE-----\nZmFrZQ==\n-----END CERTIFICATE-----\n");
+                TestGit.git(root, "rm", "-q", "ca.pem");
+                commit("app.properties", "x=1");
+                assertThat(run()).isEmpty();
     }
 }
