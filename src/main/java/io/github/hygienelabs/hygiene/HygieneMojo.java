@@ -18,6 +18,7 @@ import io.github.hygienelabs.hygiene.validator.CommitHistoryValidator;
 import io.github.hygienelabs.hygiene.validator.ConventionalCommitValidator;
 import io.github.hygienelabs.hygiene.validator.DependencyVersionPinningValidator;
 import io.github.hygienelabs.hygiene.validator.DuplicateDependencyValidator;
+import io.github.hygienelabs.hygiene.validator.ExistingHelperValidator;
 import io.github.hygienelabs.hygiene.validator.FileExistenceValidator;
 import io.github.hygienelabs.hygiene.validator.GitDiff;
 import io.github.hygienelabs.hygiene.validator.GitignoreValidator;
@@ -32,6 +33,7 @@ import io.github.hygienelabs.hygiene.validator.MergeConflictValidator;
 import io.github.hygienelabs.hygiene.validator.MigrationValidator;
 import io.github.hygienelabs.hygiene.validator.PluginVersionPinningValidator;
 import io.github.hygienelabs.hygiene.validator.ReadmeVersionValidator;
+import io.github.hygienelabs.hygiene.validator.SbomContentValidator;
 import io.github.hygienelabs.hygiene.validator.SbomExistenceValidator;
 import io.github.hygienelabs.hygiene.validator.SensitiveFileValidator;
 import io.github.hygienelabs.hygiene.validator.SourceSuppressionValidator;
@@ -88,7 +90,7 @@ public class HygieneMojo extends AbstractMojo {
             "HM-VLN-001", "HM-SEC-004", "HM-SRC-003", "HM-DB-001", "HM-DB-002", "HM-DB-003", "HM-SRC-005");
 
     private static final String SKIPPED_CHECKS_WARNED = "hygiene.repositoryChecksSkippedWarned";
-    private static final String DEFAULT_PLUGIN_KEY = "io.github.hygienelabs:hygiene-maven-plugin";
+    static final String DEFAULT_PLUGIN_KEY = "io.github.hygienelabs:hygiene-maven-plugin";
     // the names before 0.8.0. maven forwards the old groupId, but a pom that uses it still says the old one
     private static final String OLD_PLUGIN_KEY = "io.github.abhinandanjoshii:hygiene-maven-plugin";
     private static final String OLD_RULES = "META-INF/services/io.github.abhinandanjoshii.hygiene.spi.HygieneRule";
@@ -289,7 +291,7 @@ public class HygieneMojo extends AbstractMojo {
     private boolean baseline;
 
     /**
-     * Branch to compare with, also for scanCommitHistory and checkMigrations.
+     * Branch to compare with, also for scanCommitHistory, checkMigrations and checkExistingHelpers.
      */
     @Parameter(property = "hygiene.baselineBranch", defaultValue = "main")
     private String baselineBranch;
@@ -337,6 +339,12 @@ public class HygieneMojo extends AbstractMojo {
     private Integer disabledTestsLimit;
 
     /**
+     * Report new methods that a library of the project already has.
+     */
+    @Parameter(property = "hygiene.checkExistingHelpers", defaultValue = "false")
+    private boolean checkExistingHelpers;
+
+    /**
      * Rule IDs to turn off, custom rules included.
      */
     @Parameter(property = "hygiene.disabledRules")
@@ -366,6 +374,20 @@ public class HygieneMojo extends AbstractMojo {
     @Parameter(property = "hygiene.migrationPath", defaultValue = "db/migration")
     private String migrationPath;
 
+    // BuildRecorder reads these two itself. they are here so that maven knows them
+
+    /**
+     * Record what each plugin does, and compare it with hygiene-build.json.
+     */
+    @Parameter(property = "hygiene.recordBuild", defaultValue = "false")
+    private boolean recordBuild;
+
+    /**
+     * Save what this build did in hygiene-build.json. Only for the command line.
+     */
+    @Parameter(property = "hygiene.updateBuildList", defaultValue = "false")
+    private boolean updateBuildList;
+
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
         if (skip) {
@@ -379,6 +401,7 @@ public class HygieneMojo extends AbstractMojo {
             warnAboutUnknownWaiverRules(waivers);
         }
         if (session != null) {
+            warnWhenBuildIsNotRecorded();
             warnWhenRepositoryChecksAreSkipped(session.getProjects(),
                     mojoExecution != null && mojoExecution.getSource() == MojoExecution.Source.CLI);
         }
@@ -512,6 +535,7 @@ public class HygieneMojo extends AbstractMojo {
         cfg.setDisabledTestsLimit(disabledTestsLimit);
         cfg.setDisabledRules(disabledRules);
         cfg.setScanCommitHistory(scanCommitHistory);
+        cfg.setCheckExistingHelpers(checkExistingHelpers);
         cfg.setCheckMigrations(checkMigrations);
         cfg.setMigrationPath(migrationPath);
         return cfg;
@@ -537,9 +561,11 @@ public class HygieneMojo extends AbstractMojo {
                 new LicenseComplianceValidator(),
                 new VulnerabilityCheckValidator(),
                 new SbomExistenceValidator(),
+                new SbomContentValidator(),
                 new CommitHistoryValidator(),
                 new MigrationValidator(),
                 new HiddenCharacterValidator(),
+                new ExistingHelperValidator(),
                 new LookAlikeLetterValidator(),
                 new AgentConfigValidator(),
                 new ReadmeVersionValidator()
@@ -561,6 +587,14 @@ public class HygieneMojo extends AbstractMojo {
         getLog().warn("HygieneMojo: secrets, sensitive files, .gitignore and the other repository-wide checks"
                 + " did not run in this build, because " + reason + ". They run in the project Maven is started"
                 + " from: run Maven from the repository root without -pl or -rf, and declare the plugin in that pom.");
+    }
+
+    // a goal can't start the recorder, it would miss everything that ran before
+    private void warnWhenBuildIsNotRecorded() {
+        if ((recordBuild || updateBuildList) && project.isExecutionRoot() && !BuildRecorder.isActive(session)) {
+            getLog().warn("HygieneMojo: this build isn't recorded. recordBuild needs <extensions>true</extensions> in"
+                    + " the <plugin>, and has to be in the <configuration> of the plugin, not of an execution");
+        }
     }
 
     // null when a project of the build runs the repository-wide checks

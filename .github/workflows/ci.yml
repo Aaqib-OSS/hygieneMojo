@@ -113,6 +113,14 @@ jobs:
           VERSION=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
+      # a maven plugin that does something new in our own build has to be in hygiene-build.json.
+      # the jar is a copy, because the build deletes the one in target
+      - name: Record what the plugins do
+        run: |
+          cp "target/hygiene-maven-plugin-${VERSION}.jar" "$RUNNER_TEMP/recorder.jar"
+          mvn -B -ntp clean verify -DskipTests -Dinvoker.skip=true \
+            "-Dmaven.ext.class.path=$RUNNER_TEMP/recorder.jar" -Dhygiene.recordBuild=true
+
       # tells a reviewer whether the change is only comments or formatting. the merge commit has main as its first parent
       - name: Compare the compiled code
         if: github.event_name == 'pull_request'

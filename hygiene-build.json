@@ -1,0 +1,12 @@
+{
+  "org.apache.maven.plugins:maven-invoker-plugin": {
+    "programs": [
+      "mvn"
+    ]
+  },
+  "org.apache.maven.plugins:maven-surefire-plugin": {
+    "programs": [
+      "java"
+    ]
+  }
+}
