@@ -278,34 +278,34 @@ public class HygieneMojo extends AbstractMojo {
     }
 
     private void writeGithubStepSummary(List<Finding> findings) {
-    String summary = System.getenv("GITHUB_STEP_SUMMARY");
-    if (summary == null || summary.isBlank()) {
-        return;
-    }
-    try {
-        MavenProject root = session == null || session.getProjects().size() < 2 ? null
-                : session.getProjects().stream().filter(MavenProject::isExecutionRoot).findFirst().orElse(null);
-        if (root == null) {
-            GithubStepSummaryWriter.append(Path.of(summary), findings);
+        String summary = System.getenv("GITHUB_STEP_SUMMARY");
+        if (summary == null || summary.isBlank()) {
             return;
         }
-        // like writeSarif: paths relative to the root, kept on the root module, and
-        // each module appends only what is new, up to the limit for the whole build
-        synchronized (root) {
-            List<Finding> all = ReactorFindings.add(root, session.getProjects().indexOf(project), findings,
-                    project.getBasedir(), sourceRoot());
-            List<Finding> fresh = ReactorFindings.markSummaryWritten(
-                    root, all, GithubStepSummaryWriter.MAX_FINDINGS);
-            if (!fresh.isEmpty()) {
-                GithubStepSummaryWriter.append(Path.of(summary), fresh, all.size());
+        try {
+            MavenProject root = session == null || session.getProjects().size() < 2 ? null
+                    : session.getProjects().stream().filter(MavenProject::isExecutionRoot).findFirst().orElse(null);
+            if (root == null) {
+                GithubStepSummaryWriter.append(Path.of(summary), findings);
+                return;
             }
+            // like writeSarif: paths relative to the root, kept on the root module, and
+            // each module appends only what is new, up to the limit for the whole build
+            synchronized (root) {
+                List<Finding> all = ReactorFindings.add(root, session.getProjects().indexOf(project), findings,
+                        project.getBasedir(), sourceRoot());
+                List<Finding> fresh = ReactorFindings.markSummaryWritten(
+                        root, all, GithubStepSummaryWriter.MAX_FINDINGS);
+                if (!fresh.isEmpty()) {
+                    GithubStepSummaryWriter.append(Path.of(summary), fresh, all.size());
+                }
+            }
+        } catch (IOException e) {
+            getLog().warn("HygieneMojo: could not write the GitHub Actions job summary: " + e.getMessage());
         }
-    } catch (IOException e) {
-        getLog().warn("HygieneMojo: could not write the GitHub Actions job summary: " + e.getMessage());
     }
-}
 
-private void writeSarif(List<Finding> findings) {
+    private void writeSarif(List<Finding> findings) {
         // the root module only, null when it isn't part of the build, for example with -pl
         MavenProject root = session == null || session.getProjects().size() < 2 ? null
                 : session.getProjects().stream().filter(MavenProject::isExecutionRoot).findFirst().orElse(null);

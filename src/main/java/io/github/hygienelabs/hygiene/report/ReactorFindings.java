@@ -1,8 +1,4 @@
 package io.github.hygienelabs.hygiene.report;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 import io.github.hygienelabs.hygiene.model.Finding;
 import io.github.hygienelabs.hygiene.model.FindingLocation;
@@ -11,7 +7,11 @@ import org.apache.maven.project.MavenProject;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
@@ -43,7 +43,7 @@ public final class ReactorFindings {
                 .toList();
     }
 
-/**
+    /**
      * The findings of {@code all} that have not been appended to the job summary yet, up to
      * {@code limit} findings for the whole build. Marks them as written on the root module,
      * so each module appends only what is new.

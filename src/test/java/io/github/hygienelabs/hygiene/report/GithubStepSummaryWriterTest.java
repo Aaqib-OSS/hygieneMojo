@@ -20,7 +20,6 @@ class GithubStepSummaryWriterTest {
     void appendsEscapedTable() throws Exception {
         Path summary = tempDir.resolve("summary.md");
         Files.writeString(summary, "existing\n");
-        Files.writeString(summary, "existing\n");
         Finding finding =
                 new Finding(
                         Severity.ERROR,
