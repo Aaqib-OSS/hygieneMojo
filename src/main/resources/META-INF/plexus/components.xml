@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- maven looks here when the plugin has <extensions>true</extensions> -->
+<component-set>
+  <components>
+    <component>
+      <role>org.apache.maven.AbstractMavenLifecycleParticipant</role>
+      <role-hint>hygiene-build-recorder</role-hint>
+      <implementation>io.github.hygienelabs.hygiene.BuildRecorder</implementation>
+      <requirements>
+        <requirement>
+          <role>org.codehaus.plexus.logging.Logger</role>
+          <field-name>logger</field-name>
+        </requirement>
+      </requirements>
+    </component>
+  </components>
+</component-set>

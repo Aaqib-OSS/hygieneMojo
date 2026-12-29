@@ -37,6 +37,7 @@ public final class HygieneConfiguration {
     private boolean validateSbom = false;
     private boolean checkSystemOut = false;
     private boolean checkTodos = false;
+    private boolean checkExistingHelpers = false;
     private Set<String> disabledRules = Set.of();
     private boolean scanCommitHistory = false;
     private boolean checkMigrations = false;
@@ -307,6 +308,14 @@ public final class HygieneConfiguration {
 
     public void setScanCommitHistory(boolean v) {
         this.scanCommitHistory = v;
+    }
+
+    public boolean isCheckExistingHelpers() {
+        return checkExistingHelpers;
+    }
+
+    public void setCheckExistingHelpers(boolean v) {
+        this.checkExistingHelpers = v;
     }
 
     public boolean isCheckMigrations() {
