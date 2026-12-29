@@ -44,7 +44,7 @@ public final class LargeFileValidator implements HygieneValidator {
                             Severity.WARNING,
                             getClass().getSimpleName(),
                             String.format(
-                        Locale.ROOT,
+                                    Locale.ROOT,
                                     "Large file detected: %s (%.2f MB) — consider using Git LFS or removing from version control.",
                                     ValidatorFileUtils.relativePath(context.getProjectRoot(), entry),
                                     (double) size / BYTES_PER_MB
