@@ -1,20 +1,22 @@
 package io.github.hygienelabs.hygiene.report;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import io.github.hygienelabs.hygiene.model.Finding;
 import io.github.hygienelabs.hygiene.model.FindingLocation;
 import io.github.hygienelabs.hygiene.model.Severity;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.List;
 import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
 class GithubStepSummaryWriterTest {
 
-    @TempDir Path tempDir;
+    @TempDir
+    Path tempDir;
 
     @Test
     void appendsEscapedTable() throws Exception {
@@ -66,8 +68,8 @@ class GithubStepSummaryWriterTest {
                 ReactorFindings.add(
                         root, 1, List.of(finding), tempDir.resolve("a").toFile(), tempDir.toFile());
         assertThat(
-                        ReactorFindings.markSummaryWritten(
-                                root, again, GithubStepSummaryWriter.MAX_FINDINGS))
+                ReactorFindings.markSummaryWritten(
+                        root, again, GithubStepSummaryWriter.MAX_FINDINGS))
                 .isEmpty();
     }
 }
