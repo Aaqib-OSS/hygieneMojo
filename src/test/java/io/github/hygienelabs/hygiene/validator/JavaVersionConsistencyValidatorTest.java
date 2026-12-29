@@ -17,6 +17,7 @@ import java.util.List;
 
 import static io.github.hygienelabs.hygiene.TestProjects.context;
 import static io.github.hygienelabs.hygiene.TestProjects.project;
+import static io.github.hygienelabs.hygiene.TestProjects.write;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JavaVersionConsistencyValidatorTest {
@@ -52,6 +53,81 @@ class JavaVersionConsistencyValidatorTest {
             project.getProperties().setProperty(keyValues[i], keyValues[i + 1]);
         }
         return validator.validate(context(project));
+    }
+
+    @Test
+    void anOlderImageInTheDockerfileIsReported() throws Exception {
+        write(root, "Dockerfile", "FROM eclipse-temurin:17-jre\nCOPY target/app.jar /app.jar\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement().satisfies(finding -> {
+            assertThat(finding.severity()).isEqualTo(Severity.WARNING);
+            assertThat(finding.ruleId()).isEqualTo("HM-BLD-001");
+            assertThat(finding.message()).contains("Java 17").contains("Java 21");
+            assertThat(finding.location().filePath()).isEqualTo("Dockerfile");
+        });
+    }
+
+    @Test
+    void anImageOfTheSameOrANewerVersionIsLeftAlone() throws Exception {
+        write(root, "Dockerfile", "FROM amazoncorretto:21-alpine\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+
+        write(root, "Dockerfile", "FROM openjdk:25-jdk-slim\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
+    void anImageThatIsNoJdkIsLeftAlone() throws Exception {
+        // nginx:1.25 has a number in its tag, and it is not a Java version
+        write(root, "Dockerfile", "FROM nginx:1.25\n");
+
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
+    void onlyTheLastStageOfTheDockerfileCounts() throws Exception {
+        write(root, "Dockerfile", "FROM maven:3.9-eclipse-temurin-21 AS build\n"
+                + "COPY . /src\n"
+                + "FROM eclipse-temurin:17-jre\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("Java 17"));
+    }
+
+    @Test
+    void aDigestAfterTheTagIsNotReadAsAVersion() throws Exception {
+        // the number in the digest is not a Java version, and a long one must not fail either
+        write(root, "Dockerfile", "FROM eclipse-temurin:21-jre@sha256:3f1a9c2b7d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8\n");
+
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
+    void aVersionThatIsNotAtTheStartOfTheTagIsNotRead() throws Exception {
+        // alpine3.19 and ol8-java17-22.3.3 are not Java 3 and Java 8
+        write(root, "Dockerfile", "FROM openjdk:alpine3.19\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+
+        write(root, "Dockerfile", "FROM graalvm-ce:ol8-java17-22.3.3\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
+    void aPlatformFlagBeforeTheImageIsSkipped() throws Exception {
+        write(root, "Dockerfile", "FROM --platform=linux/amd64 eclipse-temurin:17-jre\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("Java 17"));
+    }
+
+    @Test
+    void aLastStageThatStartsFromAnEarlierStageIsResolved() throws Exception {
+        write(root, "Dockerfile", "FROM eclipse-temurin:17-jre AS base\n"
+                + "RUN echo build\n"
+                + "FROM base\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("Java 17"));
     }
 
     private static Xpp3Dom configuration(String... keyValues) {
