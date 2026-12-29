@@ -94,6 +94,42 @@ class JavaVersionConsistencyValidatorTest {
                 .satisfies(finding -> assertThat(finding.message()).contains("Java 17"));
     }
 
+    @Test
+    void aDigestAfterTheTagIsNotReadAsAVersion() throws Exception {
+        // the number in the digest is not a Java version, and a long one must not fail either
+        write(root, "Dockerfile", "FROM eclipse-temurin:21-jre@sha256:3f1a9c2b7d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8\n");
+
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
+    void aVersionThatIsNotAtTheStartOfTheTagIsNotRead() throws Exception {
+        // alpine3.19 and ol8-java17-22.3.3 are not Java 3 and Java 8
+        write(root, "Dockerfile", "FROM openjdk:alpine3.19\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+
+        write(root, "Dockerfile", "FROM graalvm-ce:ol8-java17-22.3.3\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
+    void aPlatformFlagBeforeTheImageIsSkipped() throws Exception {
+        write(root, "Dockerfile", "FROM --platform=linux/amd64 eclipse-temurin:17-jre\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("Java 17"));
+    }
+
+    @Test
+    void aLastStageThatStartsFromAnEarlierStageIsResolved() throws Exception {
+        write(root, "Dockerfile", "FROM eclipse-temurin:17-jre AS base\n"
+                + "RUN echo build\n"
+                + "FROM base\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("Java 17"));
+    }
+
     private static Xpp3Dom configuration(String... keyValues) {
         Xpp3Dom config = new Xpp3Dom("configuration");
         for (int i = 0; i < keyValues.length; i += 2) {
