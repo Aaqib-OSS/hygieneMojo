@@ -164,20 +164,30 @@ public final class SensitiveFileValidator implements HygieneValidator {
      * {@code additionalSensitiveExtensions} is always reported by name, and so is a file that cannot be read as text,
      * that also holds a private key, or that holds anything besides base64 between the certificate markers.
      */
-    private static boolean isPublicCertificateOnly(File file, List<String> userExtensions) {
-        String name = file.getName().toLowerCase(Locale.ROOT);
-        if (CERTIFICATE_EXTENSIONS.stream().noneMatch(name::endsWith)) {
+        private static boolean isPublicCertificateOnly(String name, String text,
+                                                                   List<String> userExtensions) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (CERTIFICATE_EXTENSIONS.stream().noneMatch(lower::endsWith)) {
             return false;
         }
-        if (userExtensions.stream().anyMatch(name::endsWith)) {
+        if (userExtensions.stream().anyMatch(lower::endsWith)) {
             return false;
         }
-        String text = readText(file);
-        if (text == null || text.contains("PRIVATE KEY")) {
+        if (text == null || text.indexOf('\0') >= 0 || text.contains("PRIVATE KEY")) {
             return false;
-        }
+
         String withoutCertificates = withoutCertificates(text);
-        return !withoutCertificates.equals(text) && withoutCertificates.isBlank();
+                    return !withoutCertificates.equals(text) && withoutCertificates.isBlank();
+        }
+            
+            private static boolean isPublicCertificateOnly(File file, List<String> userExtensions) {
+        return isPublicCertificateOnly(file.getName(), readText(file), userExtensions);
+    }
+
+    static boolean isPublicCertificateOnly(String path, String text, HygieneConfiguration cfg) {
+        String name = ValidatorFileUtils.fileName(path).toLowerCase(Locale.ROOT);
+        if (lower(cfg.getAdditionalSensitiveFilenames()).contains(name)) return false;
+        return isPublicCertificateOnly(name, text, cfg.getAdditionalSensitiveExtensions());
     }
 
     private static String readText(File file) {
