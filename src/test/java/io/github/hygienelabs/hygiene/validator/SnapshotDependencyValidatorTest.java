@@ -138,7 +138,8 @@ class SnapshotDependencyValidatorTest {
         project.getModel().setBuild(build);
         assertThat(validator.validate(context(project)))
                 .extracting(Finding::message)
-                .contains("SNAPSHOT plugin dependency detected: com.example:lib:1.0-SNAPSHOT — SNAPSHOT versions produce non-reproducible builds.");
+                .contains(
+                        "SNAPSHOT plugin dependency detected: com.example:lib:1.0-SNAPSHOT — SNAPSHOT versions produce non-reproducible builds.");
     }
 
     @Test

@@ -215,8 +215,7 @@ public final class BuildRecording implements AutoCloseable {
             }
         }
         // still running when the recording ended
-        running.values().forEach(started ->
-                runs.add(new Run(started.goal(), started.thread(), started.at(), Instant.MAX, new long[0])));
+        running.values().forEach(started -> runs.add(new Run(started.goal(), started.thread(), started.at(), Instant.MAX, new long[0])));
     }
 
     // empty for maven itself

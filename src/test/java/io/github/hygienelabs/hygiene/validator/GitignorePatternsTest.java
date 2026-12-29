@@ -34,7 +34,8 @@ class GitignorePatternsTest {
                 List.of("target"), List.of("target/"), List.of("/target/"), List.of("**/target/"), List.of("target/**"),
                 List.of("*.log", "!keep.log"), List.of("logs/", "!logs/keep.log"), List.of("logs/*", "!logs/keep.log"),
                 List.of("logs/*.log"), List.of("docs/**/c.md"), List.of("docs/*/c.md"), List.of("docs/**"),
-                List.of("x[0-9].key"), List.of("x[!0-9].key"), List.of("x?.key"), List.of("x[^b-z].key"), List.of("x[]1].key"), List.of("foo[!a]bar"), List.of("*.key/"), List.of("*.key"),
+                List.of("x[0-9].key"), List.of("x[!0-9].key"), List.of("x?.key"), List.of("x[^b-z].key"), List.of("x[]1].key"),
+                List.of("foo[!a]bar"), List.of("*.key/"), List.of("*.key"),
                 List.of("foo/bar"), List.of("foo/**/bar"), List.of("**/foo/bar"), List.of("a+b.txt"),
                 List.of("space name.txt  "), List.of("# .env", "", "\\#x"), List.of("*", "!*.md"), List.of("/*", "!/docs/"),
                 List.of("[", "x[1.key"), List.of("🔑.txt"), List.of("**a*/**/*c*"), List.of("f*o/**r"));

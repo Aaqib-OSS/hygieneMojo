@@ -50,8 +50,7 @@ import java.util.stream.Stream;
  * Tells whether the changes since a branch leave the compiled code the same. Runs once for all modules and needs
  * their classes, so it goes together with {@code compile}: {@code mvn compile hygiene:compare}.
  */
-@Mojo(name = "compare", aggregator = true, threadSafe = true,
-        requiresDependencyResolution = ResolutionScope.COMPILE)
+@Mojo(name = "compare", aggregator = true, threadSafe = true, requiresDependencyResolution = ResolutionScope.COMPILE)
 public final class CompareMojo extends AbstractMojo {
 
     static final String RULE_ID = "HM-SCM-002";
@@ -168,12 +167,14 @@ public final class CompareMojo extends AbstractMojo {
     }
 
     private void compare(MavenProject module, List<Source> before, List<Source> now, boolean hasOldFiles,
-                         CodeComparison comparison) throws IOException {
+                         CodeComparison comparison)
+            throws IOException {
         Path classes = Path.of(module.getBuild().getOutputDirectory());
         // the classpath of other modules has the folder or the jar, that depends on how far the build got
         List<Path> outputs = Stream.concat(Stream.of(classes),
                 Stream.ofNullable(module.getArtifact()).map(artifact -> artifact.getFile()).filter(Objects::nonNull)
-                        .map(File::toPath)).toList();
+                        .map(File::toPath))
+                .toList();
         String name = module.getGroupId() + "." + module.getArtifactId();
         List<String> options = List.of();
         List<Path> classpath = List.of();
@@ -282,9 +283,11 @@ public final class CompareMojo extends AbstractMojo {
         File root = project.getBasedir().toPath().toRealPath().toFile();
         List<Finding> findings = files.entrySet().stream().map(entry -> Finding.of(Severity.WARNING,
                 getClass().getSimpleName(), "Every commit since " + baselineBranch + " is docs or style, but the"
-                        + " compiled code of " + shorten(entry.getValue()) + " changed", RULE_ID,
+                        + " compiled code of " + shorten(entry.getValue()) + " changed",
+                RULE_ID,
                 FindingLocation.file(ValidatorFileUtils.relativePath(
-                        root, changes.root().resolve(entry.getKey()).toFile())))).toList();
+                        root, changes.root().resolve(entry.getKey()).toFile()))))
+                .toList();
         findings = Waiver.apply(waivers, findings, LocalDate.now(ZoneOffset.UTC),
                 finding -> finding.location().filePath(), getLog()::info);
         findings.forEach(finding -> getLog().warn(finding.toLogLine()));

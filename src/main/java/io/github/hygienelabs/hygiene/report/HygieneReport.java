@@ -34,24 +34,24 @@ public final class HygieneReport {
                          Instant timestamp,
                          List<Finding> findings,
                          boolean failOnWarning) {
-        this.projectGroupId    = Objects.requireNonNull(projectGroupId);
+        this.projectGroupId = Objects.requireNonNull(projectGroupId);
         this.projectArtifactId = Objects.requireNonNull(projectArtifactId);
-        this.projectVersion    = Objects.requireNonNull(projectVersion);
-        this.timestamp         = Objects.requireNonNull(timestamp);
-        this.findings          = List.copyOf(Objects.requireNonNull(findings));
-        this.errorCount   = findings.stream().filter(f -> f.severity().name().equals("ERROR")).count();
+        this.projectVersion = Objects.requireNonNull(projectVersion);
+        this.timestamp = Objects.requireNonNull(timestamp);
+        this.findings = List.copyOf(Objects.requireNonNull(findings));
+        this.errorCount = findings.stream().filter(f -> f.severity().name().equals("ERROR")).count();
         this.warningCount = findings.stream().filter(f -> f.severity().name().equals("WARNING")).count();
-        this.infoCount    = findings.stream().filter(f -> f.severity().name().equals("INFO")).count();
-        this.passed       = errorCount == 0 && !(failOnWarning && warningCount > 0);
+        this.infoCount = findings.stream().filter(f -> f.severity().name().equals("INFO")).count();
+        this.passed = errorCount == 0 && !(failOnWarning && warningCount > 0);
     }
 
-    public String getProjectGroupId()    { return projectGroupId; }
+    public String getProjectGroupId() { return projectGroupId; }
     public String getProjectArtifactId() { return projectArtifactId; }
-    public String getProjectVersion()    { return projectVersion; }
-    public Instant getTimestamp()        { return timestamp; }
-    public List<Finding> getFindings()   { return findings; }
-    public long getErrorCount()          { return errorCount; }
-    public long getWarningCount()        { return warningCount; }
-    public long getInfoCount()           { return infoCount; }
-    public boolean isPassed()            { return passed; }
+    public String getProjectVersion() { return projectVersion; }
+    public Instant getTimestamp() { return timestamp; }
+    public List<Finding> getFindings() { return findings; }
+    public long getErrorCount() { return errorCount; }
+    public long getWarningCount() { return warningCount; }
+    public long getInfoCount() { return infoCount; }
+    public boolean isPassed() { return passed; }
 }

@@ -129,7 +129,7 @@ class RulePagesTest {
         MavenProject project = project();
         HygieneMojo mojo = TestMojo.create(project, root);
         TestMojo.set(mojo, "failOnError", false);
-        for (Matcher setting = SETTING.matcher(page); setting.find(); ) {
+        for (Matcher setting = SETTING.matcher(page); setting.find();) {
             String configured = setting.group(2);
             Object value = switch (configured) {
                 case "true" -> Boolean.TRUE;
@@ -171,7 +171,7 @@ class RulePagesTest {
 
     private static List<ExampleFile> files(String example) {
         List<ExampleFile> files = new ArrayList<>();
-        for (Matcher m = FILE.matcher(example); m.find(); ) {
+        for (Matcher m = FILE.matcher(example); m.find();) {
             String content = m.group("text") != null ? m.group("text") : characters(m.group("html"));
             files.add(new ExampleFile(m.group("path"), commit(m.group("commit")), content));
         }

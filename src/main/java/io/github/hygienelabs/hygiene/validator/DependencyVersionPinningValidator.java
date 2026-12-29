@@ -71,7 +71,7 @@ public final class DependencyVersionPinningValidator implements HygieneValidator
         return Finding.of(severity, getClass().getSimpleName(),
                 (range ? "Version range" : "Version " + version.trim()) + " detected" + where + ": " + coordinates
                         + (range ? " — version ranges break reproducible builds."
-                                 : " — the build changes whenever a new version is published.")
+                                : " — the build changes whenever a new version is published.")
                         + " Use a pinned version instead.",
                 "HM-DEP-002", location);
     }

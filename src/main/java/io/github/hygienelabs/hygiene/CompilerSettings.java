@@ -138,7 +138,7 @@ final class CompilerSettings {
     private static String managedVersion(MavenProject project, String groupId, String artifactId) {
         DependencyManagement management = project.getDependencyManagement();
         return Stream.concat(project.getDependencies().stream(),
-                        management == null ? Stream.empty() : management.getDependencies().stream())
+                management == null ? Stream.empty() : management.getDependencies().stream())
                 .filter(dependency -> groupId.equals(dependency.getGroupId())
                         && artifactId.equals(dependency.getArtifactId()))
                 .map(Dependency::getVersion).filter(Objects::nonNull).findFirst().orElse("");

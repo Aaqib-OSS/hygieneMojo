@@ -69,7 +69,8 @@ public final class ExistingHelperValidator implements HygieneValidator {
         }
 
         if (!missing.isEmpty()) {
-            findings.add(notCompared("not in the local repository yet: " + String.join(", ", missing) + ". Run the check in a later phase"));
+            findings.add(
+                    notCompared("not in the local repository yet: " + String.join(", ", missing) + ". Run the check in a later phase"));
         }
 
         Path root = realPath(context.getProjectRoot().toPath());

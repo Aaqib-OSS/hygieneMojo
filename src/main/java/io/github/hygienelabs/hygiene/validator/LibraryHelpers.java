@@ -34,7 +34,7 @@ final class LibraryHelpers {
     static LibraryHelpers read(File jar, Set<String> names) throws IOException {
         List<Method> methods = new ArrayList<>();
         try (ZipFile zip = new ZipFile(jar);
-             URLClassLoader loader = new URLClassLoader(new URL[]{jar.toURI().toURL()}, ClassLoader.getPlatformClassLoader())) {
+                URLClassLoader loader = new URLClassLoader(new URL[]{jar.toURI().toURL()}, ClassLoader.getPlatformClassLoader())) {
             for (ZipEntry entry : zip.stream().toList()) {
                 String file = entry.getName();
                 if (!file.endsWith(".class") || NOT_FOR_USERS.matcher(file).matches()) continue;

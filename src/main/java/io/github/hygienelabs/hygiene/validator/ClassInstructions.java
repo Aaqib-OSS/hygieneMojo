@@ -69,7 +69,7 @@ final class ClassInstructions {
                 plain(text, u1(code));
             }
             case 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 198, 199 ->
-                    jump(text, at + code.getShort());
+                jump(text, at + code.getShort());
             case 200, 201 -> jump(text, at + code.getInt());
             case 170 -> tableSwitch(text, at);
             case 171 -> lookupSwitch(text, at);

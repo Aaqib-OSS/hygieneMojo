@@ -168,7 +168,7 @@ final class OsvClient {
     }
 
     private String getWithRetries(String path) throws IOException, InterruptedException {
-        for (int attempt = 1; ; attempt++) {
+        for (int attempt = 1;; attempt++) {
             try {
                 return get(path);
             } catch (StatusException e) {

@@ -100,7 +100,11 @@ final class Programs {
             if (quote != 0) {
                 // a command can hide in "$(...)"
                 if (quote == '"' && !cmd && (c == '`' || script.startsWith("$(", i))) return List.of();
-                if (c == quote) quote = 0; else word.append(c);
+                if (c == quote) {
+                    quote = 0;
+                } else {
+                    word.append(c);
+                }
             } else if (c == '"' || c == '\'' && !cmd) {
                 quote = c;
                 started = true;

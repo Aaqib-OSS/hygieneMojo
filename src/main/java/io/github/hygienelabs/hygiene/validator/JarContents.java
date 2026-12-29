@@ -47,7 +47,7 @@ final class JarContents {
         List<Library> found = new ArrayList<>();
         // an executable jar of spring boot can start with a shell script, a stream finds nothing in it
         try (ZipFile zip = new ZipFile(jar)) {
-            for (Enumeration<? extends ZipEntry> entries = zip.entries(); entries.hasMoreElements(); ) {
+            for (Enumeration<? extends ZipEntry> entries = zip.entries(); entries.hasMoreElements();) {
                 ZipEntry entry = entries.nextElement();
                 if (!isRelevant(entry)) continue;
                 try (InputStream in = zip.getInputStream(entry)) {

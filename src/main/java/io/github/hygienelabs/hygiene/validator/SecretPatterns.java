@@ -162,7 +162,7 @@ final class SecretPatterns {
     }
 
     private record Credential(String label, Pattern assignment, Pattern quotedKey, Pattern quotedValue,
-                              Pattern beforeLiteral, Pattern beforeArgument, Pattern value, Pattern insideLiteral) {
+            Pattern beforeLiteral, Pattern beforeArgument, Pattern value, Pattern insideLiteral) {
 
         Credential(String label, String keys, int minLength) {
             this(label,

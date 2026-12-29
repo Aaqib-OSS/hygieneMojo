@@ -118,8 +118,8 @@ class JavaVersionConsistencyValidatorTest {
     @Test
     void blankCompilerPluginVersionFallsBackToProperty() {
         assertThat(runWithPlugin(compilerPlugin("source", " ", "target", "21"),
-                "maven.compiler.source", "17")).singleElement().satisfies(f ->
-                assertThat(f.message()).contains("maven.compiler.source=17", "maven-compiler-plugin.target=21"));
+                "maven.compiler.source", "17")).singleElement()
+                .satisfies(f -> assertThat(f.message()).contains("maven.compiler.source=17", "maven-compiler-plugin.target=21"));
     }
 
     @Test
@@ -166,10 +166,8 @@ class JavaVersionConsistencyValidatorTest {
     void blankOrUnrelatedExecutionSettingsStillGiveInfo() {
         Plugin plugin = compilerExecution("release", " ", "encoding", "UTF-8", "source", "");
         plugin.addExecution(new PluginExecution());
-        assertThat(runWithPlugin(plugin)).singleElement().satisfies(f ->
-                assertThat(f.severity()).isEqualTo(Severity.INFO));
-        assertThat(runWithManagedPlugin(plugin)).singleElement().satisfies(f ->
-                assertThat(f.severity()).isEqualTo(Severity.INFO));
+        assertThat(runWithPlugin(plugin)).singleElement().satisfies(f -> assertThat(f.severity()).isEqualTo(Severity.INFO));
+        assertThat(runWithManagedPlugin(plugin)).singleElement().satisfies(f -> assertThat(f.severity()).isEqualTo(Severity.INFO));
     }
 
     @Test
@@ -182,10 +180,8 @@ class JavaVersionConsistencyValidatorTest {
     void ignoresExecutionsAndManagedVersionsOfOtherPlugins() {
         Plugin other = compilerExecution("release", "17");
         other.setGroupId("com.example");
-        assertThat(runWithPlugin(other)).singleElement().satisfies(f ->
-                assertThat(f.severity()).isEqualTo(Severity.INFO));
-        assertThat(runWithManagedPlugin(other)).singleElement().satisfies(f ->
-                assertThat(f.severity()).isEqualTo(Severity.INFO));
+        assertThat(runWithPlugin(other)).singleElement().satisfies(f -> assertThat(f.severity()).isEqualTo(Severity.INFO));
+        assertThat(runWithManagedPlugin(other)).singleElement().satisfies(f -> assertThat(f.severity()).isEqualTo(Severity.INFO));
     }
 
     @Test
@@ -206,8 +202,7 @@ class JavaVersionConsistencyValidatorTest {
     void ignoresOtherCompilerPluginGroups() {
         Plugin other = compilerPlugin("release", "17");
         other.setGroupId("com.example");
-        assertThat(runWithPlugin(other)).singleElement().satisfies(f ->
-                assertThat(f.severity()).isEqualTo(Severity.INFO));
+        assertThat(runWithPlugin(other)).singleElement().satisfies(f -> assertThat(f.severity()).isEqualTo(Severity.INFO));
     }
 
     @Test

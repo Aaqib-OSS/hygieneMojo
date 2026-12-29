@@ -45,7 +45,8 @@ class LibraryHelpersTest {
             arguments.add(Files.writeString(file, source.getValue()).toString());
         }
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-        assertThat(compiler.run(null, OutputStream.nullOutputStream(), OutputStream.nullOutputStream(), arguments.toArray(String[]::new))).isZero();
+        assertThat(compiler.run(null, OutputStream.nullOutputStream(), OutputStream.nullOutputStream(), arguments.toArray(String[]::new)))
+                .isZero();
 
         Path classes = work.resolve("classes");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(jar)); Stream<Path> files = Files.walk(classes)) {
@@ -82,7 +83,8 @@ class LibraryHelpersTest {
                         """,
                 "lib/Words.java", "package lib; public class Words { public static boolean isBlank(String s) { return true; } }",
                 "lib/Old.java", "package lib; @Deprecated public class Old { public static boolean isOld(String s) { return true; } }",
-                "lib/internal/Own.java", "package lib.internal; public class Own { public static boolean isOwn(String s) { return true; } }"));
+                "lib/internal/Own.java",
+                "package lib.internal; public class Own { public static boolean isOwn(String s) { return true; } }"));
         library = LibraryHelpers.read(jar.toFile(), Set.of("isBlank", "cut", "check", "remove", "copy", "lines",
                 "isOld", "isHidden", "isBig", "isNested", "isPrivate", "isOwn"));
     }
@@ -90,12 +92,14 @@ class LibraryHelpersTest {
     private List<String> matching(Class<?> returnType, String name, Class<?>... parameters) {
         return library.matching(new Helper(name, List.of(parameters), returnType, 1, 1)).stream()
                 .map(method -> method.getDeclaringClass().getSimpleName() + "."
-                        + NewHelpers.signature(method.getName(), List.of(method.getParameterTypes()))).toList();
+                        + NewHelpers.signature(method.getName(), List.of(method.getParameterTypes())))
+                .toList();
     }
 
     @Test
     void theClosestMethodComesFirst() {
-        assertThat(matching(boolean.class, "isBlank", String.class)).containsExactly("Words.isBlank(String)", "Texts.isBlank(CharSequence)");
+        assertThat(matching(boolean.class, "isBlank", String.class)).containsExactly("Words.isBlank(String)",
+                "Texts.isBlank(CharSequence)");
         assertThat(matching(boolean.class, "isBlank", StringBuilder.class)).containsExactly("Texts.isBlank(CharSequence)");
         assertThat(matching(boolean.class, "isBlank", Object.class)).containsExactly("Texts.isBlank(Object)");
     }
@@ -112,7 +116,8 @@ class LibraryHelpersTest {
     @Test
     void aVoidMethodMatchesWhenNothingImportantIsLost() {
         assertThat(matching(void.class, "remove", File.class)).containsExactly("Texts.remove(File)");
-        assertThat(matching(void.class, "copy", InputStream.class, OutputStream.class)).containsExactly("Texts.copy(InputStream, OutputStream)");
+        assertThat(matching(void.class, "copy", InputStream.class, OutputStream.class))
+                .containsExactly("Texts.copy(InputStream, OutputStream)");
         assertThat(matching(void.class, "cut", String.class)).isEmpty();
         assertThat(matching(void.class, "check", String.class)).isEmpty();
     }
@@ -128,7 +133,8 @@ class LibraryHelpersTest {
     void aClassThatNeedsAMissingLibraryIsSkipped() throws Exception {
         Path jar = root.resolve("optional.jar");
         library(jar, Map.of(
-                "lib/A.java", "package lib; public class A { public static boolean isA(String s) { return true; } public static other.B b() { return null; } }",
+                "lib/A.java",
+                "package lib; public class A { public static boolean isA(String s) { return true; } public static other.B b() { return null; } }",
                 "lib/C.java", "package lib; public class C { public static boolean isA(String s) { return true; } }",
                 "other/B.java", "package other; public class B {}"));
         try (FileSystem zip = FileSystems.newFileSystem(jar)) {

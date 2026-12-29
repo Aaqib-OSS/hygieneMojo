@@ -21,14 +21,14 @@ class PackageDependenciesTest {
         try (Stream<Path> paths = Files.walk(model)) {
             for (Path file : paths.filter(p -> p.toString().endsWith(".java")).toList()) {
                 Files.readAllLines(file).stream()
-                    .filter(line -> line.startsWith("import "))
-                    .forEach(imports::add);
+                        .filter(line -> line.startsWith("import "))
+                        .forEach(imports::add);
             }
         }
 
         assertThat(imports)
-            .isNotEmpty()
-            .noneMatch(line -> line.contains(".hygiene.report.")
-                || line.contains(".hygiene.validator."));
+                .isNotEmpty()
+                .noneMatch(line -> line.contains(".hygiene.report.")
+                        || line.contains(".hygiene.validator."));
     }
 }

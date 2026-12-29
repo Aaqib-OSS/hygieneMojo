@@ -101,7 +101,9 @@ class OsvClientTest {
                 CompletableFuture.completedFuture(List.<String[]>of(
                         new String[]{"GHSA-test", null, "bad", "HIGH"})));
         assertThat(OsvAnswers.get(answers, baseUrl, List.of(TEXT),
-                packages -> { throw new AssertionError("cached advisory should not be fetched again"); }))
+                packages -> {
+                    throw new AssertionError("cached advisory should not be fetched again");
+                }))
                 .containsEntry(TEXT, List.of(new OsvClient.Vuln("GHSA-test", null, "bad", "HIGH")));
     }
 

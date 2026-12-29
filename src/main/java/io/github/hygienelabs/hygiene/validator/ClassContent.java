@@ -220,11 +220,11 @@ final class ClassContent {
             case "Record" -> list(in, () -> constant.get() + " " + constant.get() + attributesHere(in)).toString();
             case "AnnotationDefault" -> elementValue(in);
             case "RuntimeVisibleAnnotations", "RuntimeInvisibleAnnotations" ->
-                    list(in, () -> annotation(in)).toString();
+                list(in, () -> annotation(in)).toString();
             case "RuntimeVisibleParameterAnnotations", "RuntimeInvisibleParameterAnnotations" ->
-                    list(u1(in), () -> list(in, () -> annotation(in)).toString()).toString();
+                list(u1(in), () -> list(in, () -> annotation(in)).toString()).toString();
             case "RuntimeVisibleTypeAnnotations", "RuntimeInvisibleTypeAnnotations" ->
-                    list(in, () -> typeAnnotation(in, number)).toString();
+                list(in, () -> typeAnnotation(in, number)).toString();
             case "Code" -> code(in);
             case "StackMapTable" -> stackMap(in, number);
             default -> throw new IllegalArgumentException("unknown attribute " + attribute);

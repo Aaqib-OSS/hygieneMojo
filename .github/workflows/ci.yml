@@ -45,6 +45,32 @@ jobs:
       - name: Build and test
         run: ${{ runner.os == 'Windows' && '.\mvnw.cmd' || './mvnw' }} -B -ntp clean verify
 
+  # a job of its own, so that a wrong format doesn't hide the results of the tests
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 21
+          distribution: temurin
+
+      # a cache of its own, setup-java would share it with the build jobs, which need other plugins
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Check the format of the Java code
+        run: ./mvnw -B -ntp spotless:check
+
   # building this repo needs a newer maven, but the plugin has to work on the oldest one the readme promises
   oldest-maven:
     name: Integration builds (Maven 3.6.3)
@@ -353,7 +379,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [ build, oldest-maven, self-check, release-build, fuzz-tests, commits, changelog, dependency-review, workflows, docs ]
+    needs: [ build, format, oldest-maven, self-check, release-build, fuzz-tests, commits, changelog, dependency-review, workflows, docs ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

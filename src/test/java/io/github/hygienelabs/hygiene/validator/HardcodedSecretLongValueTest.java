@@ -30,7 +30,8 @@ class HardcodedSecretLongValueTest {
             "a.json   | {\"password\": \"   | A/ | a1  | \"} | 1"
     })
     void veryLongValuesDoNotOverflowTheStack(String file, String start, String part, String last, String end,
-                                             int expected) throws Exception {
+                                             int expected)
+            throws Exception {
         write(root, file, start + part.repeat(100_000) + last + end + "\n");
 
         assertThat(validator.validate(context(root))).hasSize(expected)

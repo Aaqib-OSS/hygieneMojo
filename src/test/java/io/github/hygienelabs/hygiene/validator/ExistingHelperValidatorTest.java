@@ -127,7 +127,8 @@ class ExistingHelperValidatorTest {
 
         project.getModel().setDependencyManagement(new DependencyManagement());
         project.getDependencyManagement().addDependency(dependency("org.springframework", "spring-core", "6.2.0"));
-        assertThat(run()).singleElement().satisfies(finding -> assertThat(finding.message()).contains("spring-core 6.2.0: StringUtils.hasText"));
+        assertThat(run()).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("spring-core 6.2.0: StringUtils.hasText"));
     }
 
     @Test
@@ -171,7 +172,8 @@ class ExistingHelperValidatorTest {
             project.getModel().addDependency(dependency("org.apache.commons", "commons-lang3", "3.17.0"));
 
             assertThat(run(List.of(first, project))).singleElement()
-                    .satisfies(finding -> assertThat(finding.location().filePath()).isEqualTo("src/main/java/" + module.toUpperCase() + ".java"));
+                    .satisfies(finding -> assertThat(finding.location().filePath())
+                            .isEqualTo("src/main/java/" + module.toUpperCase() + ".java"));
         }
     }
 
