@@ -67,7 +67,7 @@ HygieneMojo aims to detect these issues early and provide clear, actionable feed
 * **Validators are pure.** A validator reads the project and returns findings. It never logs, never mutates shared state, and never decides the build outcome.
 * **Run everything, then decide.** Every enabled validator runs before the build result is determined, so one execution shows every problem.
 * **No runtime dependencies.** The plugin ships with nothing beyond the Maven APIs (all `provided`). JSON and SARIF are written by hand.
-* **Local and deterministic by default.** No telemetry, and no network calls unless `checkVulnerabilities` is on. The only external process is `git`: to find out which files are committed or ignored, and for commit validation, baseline mode, the history scan, the migration check and the check for existing helpers.
+* **Local and deterministic by default.** No telemetry, and no network calls unless `checkVulnerabilities` is on. The only external process is `git`: to find out which files are committed or ignored, and for commit validation, baseline mode, the history scan, the migration check, the check for existing helpers and the goal `compare`.
 * **Never echo secrets.** Secret findings report the file and line, never the value.
 
 [docs/decisions](docs/decisions/index.md) has the reasons for the choices that are hard to change.
@@ -142,6 +142,8 @@ io.github.hygienelabs.hygiene
 ├── BuildRecorder                   records the whole build, loaded by Maven as an extension
 ├── PluginSettings                  reads the configuration of the plugin for BuildRecorder
 ├── Repositories                    the servers that belong to a build
+├── CompareMojo                     the `compare` goal, tells whether the compiled code is the same
+├── CompilerSettings                the settings of the compiler plugin as options for javac
 ├── json
 │   ├── Json                        string escaping shared by everything that writes JSON
 │   └── JsonReader                  minimal parser for OSV responses and SBOM files
@@ -160,7 +162,8 @@ io.github.hygienelabs.hygiene
 │   ├── HygieneReport               findings + summary counts
 │   ├── HygieneReportWriter         target/hygiene-report.json
 │   ├── SarifReportWriter           target/hygiene-report.sarif
-│   └── ReactorFindings             findings of all modules, for the SARIF file of the root
+│   ├── ReactorFindings             findings of all modules, for the SARIF file of the root
+│   └── ComparisonReport            target/hygiene-compare.json
 ├── spi
 │   ├── HygieneRule                 the contract for custom rules
 │   ├── AbstractHygieneRule         base class, runs per module by default
@@ -196,7 +199,13 @@ io.github.hygienelabs.hygiene
     ├── Programs                    the names of the programs in a command
     ├── WorkTree                    what git status says before and after a build
     ├── Texts                       shortens long texts for a message
-    └── EntropyUtils                Shannon entropy for secret detection
+    ├── EntropyUtils                Shannon entropy for secret detection
+    ├── ChangesSince                the changed files and their old versions, for `compare`
+    ├── CodeCompiler                runs javac for `compare`
+    ├── CodeComparison              compiles the old and the new files and compares the classes
+    ├── ClassContent                what a class file says, without line numbers and other things that don't matter
+    ├── ClassInstructions           the instructions of a method in a class file
+    └── ClassConstants              the constants of a class file
 ```
 
 ---
@@ -296,6 +305,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
 | `HM-BLD-003` | BuildRecorder (opt-in, no validator) | whole build | Flight Recorder + `git status` | ERROR / WARNING |
 | `HM-SCM-001` | ConventionalCommitValidator (opt-in) | root | `git log` | WARNING / INFO |
+| `HM-SCM-002` | CompareMojo (goal `compare`, no validator) | whole build | compiled classes + `git log` | WARNING |
 | `HM-AI-001` | AgentConfigValidator (unpinned MCP server) | root | MCP configuration | WARNING |
 | `HM-AI-002` | AgentConfigValidator (credential) | root | MCP configuration | ERROR |
 | `HM-AI-003` | AgentConfigValidator (unrestricted agent) | root | `.claude/settings.json` | WARNING |
@@ -449,6 +459,20 @@ The severity is GitHub's rating (`database_specific.severity`). CRITICAL and HIG
 5. `BuildList` compares the result with `hygiene-build.json`. The findings pass `disabledRules`, the waivers and the profile, as those of `check` do. They are in the log and not in the reports of `check`, which are finished by then.
 
 Only names leave these classes: of servers, programs and files. `Programs` drops the arguments of a command, because they can hold a password.
+
+---
+
+# Comparing Compiled Code
+
+`CompareMojo` is a goal of its own, because `check` runs before anything is compiled. It is an aggregator: `mvn compile hygiene:compare` compiles all modules first, and then it runs once for all of them.
+
+1. `ChangesSince` asks git for the files that are different since the merge base with `baselineBranch`. It writes their old versions into `target/hygiene-compare` through an index of its own, so the index and the files of the user stay as they are.
+2. `CompilerSettings` lets Maven work out the configuration of the `maven-compiler-plugin` and turns it into options for javac. The annotation processors are part of it. Without them, the change of an annotation such as `@Data` would be invisible, because no class file has it.
+3. `CodeCompiler` compiles the old files and the new files, each against `target/classes` and the dependencies. For the old ones, the old classes of other modules come first.
+4. `CodeComparison` compares the new classes with those that the build made. If they aren't the same, the answer for this file is "can't tell": the settings, the version of the file or a tool that changes classes make a difference that the comparison can't see.
+5. `ClassContent` turns both versions of a class into text and compares it. It writes out everything that a number in the constant pool stands for, puts the content of a lambda in the place of its number, and says to which instruction a jump goes. It leaves out line numbers, names of local variables and the name of the source file. Anything it doesn't know is an exception, and then the class counts as different.
+
+A wrong "the same" is worse than no answer, so every doubt ends as "can't tell" or as different. `ClassContentTest` changes every byte of some class files, and each change has to be noticed.
 
 ---
 
@@ -635,6 +659,7 @@ Every parameter has a `hygiene.*` property, so it can be set in the pom or on th
   * `custom-rule-project` runs a rule from the `custom-rule` jar, which is built first.
   * `build-record` and `build-record-modules` record builds with a plugin that does what it is told (`build-record-plugin`, built first): one module, several in parallel, and a build that fails.
   * `multi-module` checks scoping, that SARIF paths are relative to the reactor root and that the SARIF file of the root has all findings.
+  * `compare` runs the goal `compare` on three modules, one of them with an annotation processor, first with their folders and then with their jars.
 
   Violations such as conflict markers, secrets and `.env` are generated by `setup.groovy` at test time, so this repository never contains them.
 * **Fuzz tests** (`src/fuzz`, Jazzer, profile `fuzz`): random input for the code that reads files of a project, such as the JSON reader, the `.gitignore` rules, the secret patterns and the MCP server commands. They check that nothing crashes or hangs and that no password reaches a message. CI runs each one once, `fuzz.yml` searches for two minutes each after a change on `main` and once a week.
@@ -699,6 +724,7 @@ hygieneMojo
 │       ├── build-record-modules
 │       ├── build-record-plugin
 │       ├── clean-project
+│       ├── compare
 │       ├── custom-rule
 │       ├── custom-rule-project
 │       ├── dirty-project

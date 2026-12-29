@@ -47,6 +47,7 @@ The goal does not inspect a Maven project and reads no data from the network. In
 | [`HM-BLD-002`](rules/HM-BLD-002.md) | LargeFileValidator | WARNING | no files above `maxFileSizeMb` |
 | [`HM-BLD-003`](rules/HM-BLD-003.md) | BuildRecorder | ERROR / WARNING | no Maven plugin does something during the build that isn't in `hygiene-build.json` (opt-in) |
 | [`HM-SCM-001`](rules/HM-SCM-001.md) | ConventionalCommitValidator | WARNING | recent commits follow [Conventional Commits](https://www.conventionalcommits.org) (opt-in) |
+| [`HM-SCM-002`](rules/HM-SCM-002.md) | CompareMojo | WARNING | commits of the type `docs` or `style` leave the compiled code the same (goal [`compare`](compare.md)) |
 | [`HM-GOV-001`](rules/HM-GOV-001.md) | FileExistenceValidator | WARNING | a README exists in the project root |
 | [`HM-GOV-002`](rules/HM-GOV-002.md) | FileExistenceValidator | WARNING | a LICENSE exists in the project root |
 | [`HM-GOV-003`](rules/HM-GOV-003.md) | GitignoreValidator | WARNING / INFO | `.gitignore` exists and covers build output, IDE files, `.env`, keys |
