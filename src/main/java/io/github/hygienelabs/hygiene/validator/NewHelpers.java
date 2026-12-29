@@ -109,7 +109,7 @@ final class NewHelpers {
         if (text == null) return variables;
         String inside = text.strip();
         for (String part : withoutGenerics(inside.substring(1, inside.length() - 1)).split(",")) {
-            String[] nameAndBound = part.strip().split("\\s+extends\\s+|\\s*&\\s*");
+            String[] nameAndBound = part.strip().split("\\s+extends\\s+|\\s*&\\s*", -1);
             variables.put(nameAndBound[0], nameAndBound.length == 1 ? Object.class : type(nameAndBound[1], variables));
         }
         return variables;
