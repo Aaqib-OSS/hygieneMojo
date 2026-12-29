@@ -60,24 +60,45 @@ public final class CompareMojo extends AbstractMojo {
             Pattern.CASE_INSENSITIVE);
     private static final int SHOWN = 10;
 
+    /**
+     * The Maven session.
+     */
     @Parameter(defaultValue = "${session}", readonly = true, required = true)
     private MavenSession session;
 
+    /**
+     * The Maven project being built.
+     */
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     private MavenProject project;
 
+    /**
+     * Skip the comparison.
+     */
     @Parameter(property = "hygiene.skip", defaultValue = "false")
     private boolean skip;
 
+    /**
+     * Branch to compare the compiled code with.
+     */
     @Parameter(property = "hygiene.baselineBranch", defaultValue = "main")
     private String baselineBranch;
 
+    /**
+     * Rule IDs to turn off.
+     */
     @Parameter(property = "hygiene.disabledRules")
     private List<String> disabledRules = new ArrayList<>();
 
+    /**
+     * File with accepted findings, see Waivers.
+     */
     @Parameter(property = "hygiene.waiverFile", defaultValue = HygieneMojo.DEFAULT_WAIVER_FILE)
     private String waiverFile;
 
+    /**
+     * Also fail on WARNING findings.
+     */
     @Parameter(property = "hygiene.failOnWarning", defaultValue = "false")
     private boolean failOnWarning;
 
