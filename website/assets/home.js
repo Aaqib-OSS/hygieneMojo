@@ -6,7 +6,7 @@ const flight = $('.flight'), stage = $('.flight__stage'), worlds = [...document.
 const label = $('.flight__label'), words = $('.flight__label span'), cue = $('.flight__cue'), menu = $('.md-header');
 
 // how much scrolling each world gets, in screens, and the place in it where its picture is complete
-const LONG = [1.9, 2.3, 2.3, 2.3, 2.3, 2.3, 1.7], REST = 0.64;
+const LONG = Array.from({ length: COUNT }, (_, i) => i === 0 ? 1.9 : i < COUNT - 1 ? 2.1 : 1.7), REST = 0.64;
 const starts = LONG.map((_, i) => LONG.slice(0, i).reduce((a, b) => a + b, 0)), whole = starts.at(-1) + LONG.at(-1);
 flight.style.setProperty('--long', `${whole * 100}vh`);
 
@@ -67,7 +67,7 @@ function start(canvas, options) {
 
 async function takeOff() {
   // the plates are painted with the fonts of the page
-  const fonts = Promise.all(['700 40px Archivo', '600 40px "Instrument Sans"'].map(font => document.fonts.load(font)));
+  const fonts = Promise.all(['700 40px Archivo', '600 40px "Instrument Sans"', '600 40px "JetBrains Mono"'].map(font => document.fonts.load(font)));
   await Promise.race([fonts, new Promise(done => setTimeout(done, 1500))]).catch(() => {});
   const made = start($('.flight__canvas'), { at, label: follow, top: () => menu.offsetHeight / stage.offsetHeight });
   if (!made) return land();
@@ -109,11 +109,14 @@ new IntersectionObserver(([entry], watch) => {
 }, { rootMargin: '700px' }).observe($('.last__gate'));
 
 addEventListener('pointermove', event => {
-  const group = event.target.closest?.('.group');
+  const group = event.target.closest?.('.group, .card');
   if (!group) return;
   const box = group.getBoundingClientRect();
   group.style.setProperty('--mx', `${event.clientX - box.left}px`);
   group.style.setProperty('--my', `${event.clientY - box.top}px`);
+  // a card also tilts towards the pointer
+  group.style.setProperty('--ry', ((event.clientX - box.left) / box.width - 0.5) * 2);
+  group.style.setProperty('--rx', (0.5 - (event.clientY - box.top) / box.height) * 2);
 }, { passive: true });
 
 const steps = $('.way ol'), points = [...steps.children];

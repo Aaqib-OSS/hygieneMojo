@@ -69,6 +69,16 @@ The output `sarif-file` has the path of the report, for a later step.
 
 It needs Java 17 or newer and Maven, which GitHub's own runners have. Settings from the `<configuration>` of the plugin in your `pom.xml` are used too. Maven runs code from the project, so don't use the action with `pull_request_target`.
 
+## Job summary
+
+GitHub Actions can show the findings as a table on the page of the job, so nobody has to open the build log:
+
+```bash
+mvn verify -Dhygiene.githubStepSummary=true
+```
+
+With the action, add `-Dhygiene.githubStepSummary=true` to `arguments`. The table has up to 100 findings of the whole build, and it never changes whether the build passes. It is in 0.9.0 and newer.
+
 ## Badge for your README
 
 ![checked with HygieneMojo](images/badge.svg)

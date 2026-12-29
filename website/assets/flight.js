@@ -1,5 +1,5 @@
 // the flight on the start page. it begins at a ring of light, where dangerous files are stopped until they are fixed.
-// behind it are six more worlds. a gate leads into each of them, and the next world can be seen in the ring.
+// behind it are nine more worlds. a gate leads into each of them, and the next world can be seen in the ring.
 // plain WebGL 2, so the website needs no library
 
 const RADIUS = 1.5, TAU = Math.PI * 2;
@@ -156,6 +156,10 @@ const PROGRAMS = {
       float l=float(lane)/15.;vec3 c=mix(vec3(1.,.66,.28),vec3(1.,.2,.5),l);bool bad=lane==8;if(bad)c=mix(c,vec3(1.,.07,.2),wild);
       float glow=exp(-d*(bad?3.:6.))*(.1+(bad?wild*.5:0.));float near=side*alpha;if(near<.03)discard;
       color=vec4(c*(line*(1.05+(bad?wild*1.3:0.))*side+glow*side)+vec3(.02,.011,.026)*side,1.)*alpha;}`],
+  // a thin line of light between two places
+  line: [`uniform mat4 view;uniform vec3 from,to,eye;uniform float thick;out vec2 p;void main(){p=vec2(gl_VertexID&1,gl_VertexID>>1);vec3 w=mix(from,to,p.x);
+      w+=normalize(cross(to-from,eye-w))*(p.y-.5)*thick;gl_Position=view*vec4(w,1);}`,
+    `in vec2 p;uniform vec3 tint;uniform float power,time,flow;void main(){float e=pow(1.-abs(p.y*2.-1.),2.);float run=mix(1.,.45+1.1*pow(.5+.5*sin(p.x*9.-time*5.),4.),flow);color=vec4(tint*e*run*power,1.);}`],
   star: [`uniform mat4 view;uniform vec3 at,right,up;uniform float size;out vec2 p;void main(){p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;gl_Position=view*vec4(at+(right*p.x+up*p.y)*size,1);}`,
     `in vec2 p;uniform vec3 tint;uniform float power;void main(){float d=length(p);float e=exp(-d*d*22.)*2.2+exp(-d*5.)*.4*smoothstep(1.,.5,d);color=vec4(mix(tint,vec3(1.,.95,.9),exp(-d*d*40.))*e*power,1.);}`],
 };
@@ -227,13 +231,16 @@ const middle = k => k ? (k - 1) * GAP + MID : 0;
 const gateAt = k => (k - 1) * GAP;
 
 const WORLDS = [
-  { c: [[0.36, 0.11, 0.09], [0.2, 0.02, 0.12], [0.08, 0.035, 0.2]], d: [[0.34, 0.24, 0.46], [1, 0.4, 0.3]] },
-  { c: [[0.36, 0.03, 0.2], [0.14, 0.03, 0.3], [0.1, 0.02, 0.22]], d: [[1, 0.25, 0.55], [0.55, 0.25, 0.75]], turn: [[0, 0], [0.06, 0], [0.2, 0.05], [0.5, 0.72], [0.7, 0.84], [0.84, 0]], tip: [[0, 0], [0.2, 0.04], [0.5, 0.24], [0.7, 0.26], [0.84, 0]], far: 7.5, phone: 1.62 },
-  { c: [[0.42, 0.16, 0.03], [0.26, 0.05, 0.05], [0.12, 0.03, 0.16]], d: [[1, 0.6, 0.2], [1, 0.35, 0.2]], turn: [[0, 0], [0.06, 0], [0.24, 0.35], [0.7, 0.85], [0.84, 0]], tip: [[0, 0], [0.22, 0.62], [0.7, 0.4], [0.84, 0]], far: 9.1, phone: 1.62 },
-  { c: [[0.2, 0.06, 0.4], [0.34, 0.08, 0.06], [0.1, 0.02, 0.2]], d: [[0.7, 0.35, 1], [1, 0.45, 0.35]], turn: [[0, 0], [0.06, 0], [0.24, 0.45], [0.7, 0.95], [0.84, 0]], tip: [[0, 0], [0.22, 0.42], [0.7, 0.24], [0.84, 0]], far: 7.6 },
-  { c: [[0.4, 0.07, 0.03], [0.24, 0.02, 0.1], [0.16, 0.05, 0.03]], d: [[1, 0.45, 0.2], [1, 0.2, 0.3]], turn: [[0, 0], [1, 0]], tip: [[0, 0], [1, 0]], far: 7 },
-  { c: [[0.3, 0.05, 0.28], [0.36, 0.1, 0.05], [0.12, 0.02, 0.24]], d: [[1, 0.35, 0.6], [1, 0.6, 0.3]], turn: [[0, 0], [0.06, 0], [0.26, 0.3], [0.7, 0.8], [0.84, 0]], tip: [[0, 0], [0.22, 0.5], [0.7, 0.36], [0.84, 0]], far: 7.2 },
-  { c: [[0.46, 0.2, 0.05], [0.3, 0.04, 0.16], [0.14, 0.03, 0.2]], d: [[1, 0.7, 0.3], [1, 0.35, 0.5]], turn: [[0, 0], [0.06, 0], [0.4, 0.55], [1, 0.95]], tip: [[0, 0], [0.4, 0.42], [1, 0.36]], far: 8.5, phone: 1.75 },
+  { name: 'gate', c: [[0.36, 0.11, 0.09], [0.2, 0.02, 0.12], [0.08, 0.035, 0.2]], d: [[0.34, 0.24, 0.46], [1, 0.4, 0.3]] },
+  { name: 'prompt', c: [[0.36, 0.03, 0.2], [0.14, 0.03, 0.3], [0.1, 0.02, 0.22]], d: [[1, 0.25, 0.55], [0.55, 0.25, 0.75]], turn: [[0, 0], [0.06, 0], [0.2, 0.05], [0.5, 0.72], [0.7, 0.84], [0.84, 0]], tip: [[0, 0], [0.2, 0.04], [0.5, 0.24], [0.7, 0.26], [0.84, 0]], far: 7.5, phone: 1.62 },
+  { name: 'mcp', c: [[0.42, 0.16, 0.03], [0.26, 0.05, 0.05], [0.12, 0.03, 0.16]], d: [[1, 0.6, 0.2], [1, 0.35, 0.2]], turn: [[0, 0], [0.06, 0], [0.24, 0.35], [0.7, 0.85], [0.84, 0]], tip: [[0, 0], [0.22, 0.62], [0.7, 0.4], [0.84, 0]], far: 9.1, phone: 1.62 },
+  { name: 'libraries', c: [[0.2, 0.06, 0.4], [0.34, 0.08, 0.06], [0.1, 0.02, 0.2]], d: [[0.7, 0.35, 1], [1, 0.45, 0.35]], turn: [[0, 0], [0.06, 0], [0.24, 0.45], [0.7, 0.95], [0.84, 0]], tip: [[0, 0], [0.22, 0.42], [0.7, 0.24], [0.84, 0]], far: 7.6 },
+  { name: 'jar', c: [[0.38, 0.1, 0.05], [0.3, 0.03, 0.2], [0.1, 0.03, 0.22]], d: [[1, 0.5, 0.25], [0.8, 0.3, 0.7]], turn: [[0, 0], [0.06, 0], [0.24, 0.42], [0.7, 0.82], [0.84, 0]], tip: [[0, 0], [0.22, 0.44], [0.7, 0.24], [0.84, 0]], far: 8.2, phone: 1.95 },
+  { name: 'commits', c: [[0.4, 0.07, 0.03], [0.24, 0.02, 0.1], [0.16, 0.05, 0.03]], d: [[1, 0.45, 0.2], [1, 0.2, 0.3]], turn: [[0, 0], [1, 0]], tip: [[0, 0], [1, 0]], far: 7 },
+  { name: 'recorder', c: [[0.3, 0.05, 0.28], [0.36, 0.1, 0.05], [0.12, 0.02, 0.24]], d: [[1, 0.35, 0.6], [1, 0.6, 0.3]], turn: [[0, 0], [0.06, 0], [0.26, 0.3], [0.7, 0.8], [0.84, 0]], tip: [[0, 0], [0.22, 0.5], [0.7, 0.36], [0.84, 0]], far: 7.2 },
+  { name: 'helper', c: [[0.24, 0.05, 0.36], [0.4, 0.14, 0.04], [0.12, 0.03, 0.2]], d: [[0.75, 0.4, 1], [1, 0.6, 0.3]], turn: [[0, 0], [0.06, 0], [0.24, 0.46], [0.7, 0.2], [0.84, 0]], tip: [[0, 0], [0.22, 0.34], [0.7, 0.16], [0.84, 0]], far: 7.8, phone: 1.9 },
+  { name: 'compare', c: [[0.4, 0.12, 0.06], [0.22, 0.03, 0.26], [0.16, 0.04, 0.12]], d: [[1, 0.55, 0.25], [1, 0.3, 0.5]], turn: [[0, 0], [0.06, 0], [0.24, 0.34], [0.7, 0.8], [0.84, 0]], tip: [[0, 0], [0.22, 0.5], [0.7, 0.28], [0.84, 0]], far: 8.2, phone: 1.85 },
+  { name: 'community', c: [[0.46, 0.2, 0.05], [0.3, 0.04, 0.16], [0.14, 0.03, 0.2]], d: [[1, 0.7, 0.3], [1, 0.35, 0.5]], turn: [[0, 0], [0.06, 0], [0.4, 0.55], [1, 0.95]], tip: [[0, 0], [0.4, 0.42], [1, 0.36]], far: 9, phone: 1.75 },
 ];
 export const COUNT = WORLDS.length;
 // more names don't fit on the two orbits
@@ -255,7 +262,7 @@ function pose(s, time, aspect, mouse, top) {
   const world = WORLDS[k], c = [middle(k), 0, 0], out = end ? 0 : clamp((p - 0.72) / 0.28), sway = smooth(0.1, 0.25, p) * (1 - smooth(0.72, 0.84, p));
   const calm = smooth(0.1, 0.2, p) * (1 - smooth(0.71, 0.8, p) * !end), fly = Math.max(1 - smooth(0, 0.16, p), end ? 0 : smooth(0.78, 1, p));
   const shift = [narrow ? 0 : 0.45 * calm, ((narrow ? 0.46 : 0) - top) * calm], fov = mix(0.95, 0.74, calm);
-  if (k === 4) {
+  if (world.name === 'commits') {
     // no turn here: the camera flies along the tunnel itself
     const x = keys([[0, -MID], [0.2, -9.2]], p) + (p > 0.2 ? (Math.min(p, 0.72) - 0.2) / 0.52 * 5.6 : 0) + out * out * (GAP - MID + 3.6), f = clamp(1 - out * 1.4) * smooth(0, 0.16, p);
     const at = bend(x), next = bend(x + 6);
@@ -318,9 +325,11 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
     return t;
   };
   const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
-  const picture = (w, h, paint) => {
+  // fine is below 1 for what is small on the screen, that saves time at the start
+  const picture = (w, h, paint, fine = 1) => {
     const image = document.createElement('canvas'), pen = image.getContext('2d');
-    Object.assign(image, { width: w, height: h });
+    Object.assign(image, { width: w * fine, height: h * fine });
+    pen.scale(fine, fine);
     pen.fillStyle = pen.strokeStyle = '#fff';
     Object.assign(pen, { lineCap: 'round', lineJoin: 'round', textBaseline: 'middle' });
     paint(pen, w, h);
@@ -368,6 +377,39 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
   const TOOL = [0.5, 0.56], tool = (icon, name, version) => picture(300, 336, pen => { sign(pen, icon, 150, 112, 116); words(pen, name, 150, 212, 42, { align: 'center', wide: 260 }); words(pen, version, 150, 268, 32, { align: 'center', wide: 260, weight: 600, color: 'rgba(255,225,210,.8)', family: 'Instrument Sans' }); });
   const agent = view1 ? null : picture(300, 300, pen => { sign(pen, 'spark', 158, 128, 150); words(pen, 'Your agent', 150, 244, 38, { align: 'center' }); });
   const tools = view1 ? [] : [['database', '2.1.0'], ['docs', '1.0.4'], ['browser', 'latest'], ['tickets', '3.2.1'], ['files', '1.8.0']].map(([n, v]) => tool('plug', n, v)), pinned = view1 ? null : tool('check', 'browser', '1.4.2');
+  const LIBRARY = [0.7, 0.215], library = (name, version, icon) => picture(784, 240, (pen, w, h) => { sign(pen, icon, 88, h / 2, 108); words(pen, name, 162, 88, 70, { wide: 590 }); words(pen, version, 162, 166, 54, { weight: 600, color: 'rgba(255,225,210,.8)', family: 'Instrument Sans' }); });
+  const LIBRARIES = [['jackson-core', '2.19.0'], ['slf4j-api', '2.0.17'], ['netty-common', '4.1.121'], ['commons-io', '2.20.0'], ['snakeyaml', '2.2']];
+  const libraries = view1 ? [] : LIBRARIES.map(([n, v]) => [library(n, v, 'box'), library(n, v, 'check')]);
+  // the list in one picture for each line that is ticked
+  const LIST = [0.82, 1.16], lists = view1 ? [] : [0, 1, 2, 3, 4].map(ticked => picture(656, 928, pen => {
+    words(pen, 'SBOM', 56, 92, 74);
+    words(pen, '4 libraries', 600, 96, 42, { weight: 600, align: 'right', color: 'rgba(255,214,196,.78)', family: 'Instrument Sans' });
+    LIBRARIES.slice(0, 4).forEach(([n], i) => {
+      const y = 250 + i * 170, on = i < ticked;
+      pen.fillStyle = on ? '#ffb25c' : 'rgba(255,214,196,.16)';
+      pen.beginPath(); pen.roundRect(56, y - 34, 68, 68, 18); pen.fill();
+      pen.strokeStyle = '#33121e';
+      if (on) sign(pen, 'check', 90, y, 52, 3.4);
+      words(pen, n, 154, y + 3, 56, { wide: 450, color: on ? '#fff' : 'rgba(255,235,225,.62)' });
+    });
+  }, 0.75));
+  const METHOD = [0.5, 0.15], method = name => picture(600, 180, (pen, w, h) => words(pen, name, w / 2, h / 2 + 4, 66, { align: 'center', wide: 530, family: 'JetBrains Mono', weight: 600 }), 0.6);
+  const METHODS = ['trim()', 'join()', 'repeat()', 'reverse()', 'chomp()', 'leftPad()', 'split()', 'strip()', 'replace()', 'swapCase()', 'overlay()', 'wrap()', 'isBlank()', 'truncate()', 'rightPad()', 'remove()', 'indexOf()', 'rotate()', 'contains()', 'getDigits()', 'center()', 'isNumeric()', 'capitalize()', 'difference()', 'abbreviate()'];
+  const methods = view1 ? [] : METHODS.map(method);
+  const OWN = [0.86, 0.32], own = view1 ? null : picture(1032, 384, (pen, w) => { words(pen, 'Texts.java, a new method', w / 2, 108, 54, { align: 'center', weight: 600, color: 'rgba(255,214,196,.82)', family: 'Instrument Sans' }); words(pen, 'isBlank()', w / 2, 238, 120, { align: 'center', wide: 900, family: 'JetBrains Mono', weight: 600 }); });
+  // lines of code without words. the same line looks different in both versions, until only the content counts
+  const CODE = [1.06, 0.15], ROWS = 8, CHANGED = 5, code = (row, way) => picture(1060, 150, (pen, w, h) => {
+    const parts = [3, 4, 2, 4, 3, 3, 4, 2][row] + (row === CHANGED && way === 1 ? 2 : 0), deep = [0, 1, 2, 2, 1, 1, 2, 0][row];
+    let x = 50 + deep * [70, 34, 0][way];
+    for (let i = 0; i < parts; i++) {
+      const long = 74 + (row * 53 + i * 97) % 150;
+      pen.fillStyle = ['#ffffff', '#ffb25c', '#ff7fa8'][(row + i) % 3];
+      pen.beginPath(); pen.roundRect(x, h / 2 - 20, long, 40, 14); pen.fill();
+      x += long + [26, 44, 30][way];
+    }
+  }, 0.4);
+  const rows = view1 ? [] : Array.from({ length: ROWS }, (_, i) => [0, 1, 2].map(way => code(i, way)));
+  const NAME = [0.72, 0.17], named = name => picture(720, 170, (pen, w, h) => words(pen, name, w / 2, h / 2 + 4, 72, { align: 'center', wide: 640 })), before = view1 ? null : named('main'), after = view1 ? null : named('your branch');
   const TAG = [0.62, 0.13], tag = name => picture(620, 130, (pen, w, h) => words(pen, name, w / 2, h / 2 + 4, 60, { align: 'center', wide: 540 }));
   let tags = view1 ? [] : [tag('You?')];
 
@@ -401,9 +443,9 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
 
   // everything in one world. k is the world, p how far the visitor is in it
   function paint(k, p, shot, view, time, inRing) {
-    const { eye, theta } = shot, c = middle(k), world = WORLDS[k], aspect = width / height;
+    const { eye, theta } = shot, c = middle(k), world = WORLDS[k], { name } = world, aspect = width / height;
     const q = clamp((p - 0.2) / 0.5), burst = k && k < COUNT - 1 ? smooth(0.7, 0.82, p) : 0, here = 1 - burst;
-    let info = null, alert = 0, plates = [];
+    let info = null, alert = 0, plates = [], lines = [];
 
     const circle = (model, shape, { squash = 1, power = 1, alarm = 0, turn = 1, solid = 1 } = {}) => {
       if (power < 0.01) return;
@@ -422,14 +464,15 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
     };
     const put = (model, size, ink, more = {}) => plates.push({ model, size, ink, ink2: ink, swap: 0, bad: 0, done: 0, alpha: 1, round1: 0.1, layers: 5, ...more });
 
+    const line = (from, to, power, { thick = 0.03, tint = [1, 0.6, 0.28], flow = 0 } = {}) => lines.push({ from, to, power, thick, tint, flow });
     const now = time % LOOP, moving = k ? [] : FILES.map(f => ({ ...f, ...state(f, now) })).filter(f => Math.abs(f.x) < 6.5);
     const stopped = moving.find(f => f.stopped >= 0 && f.stopped < HOLD + 0.4), seen = shot.files ?? 1;
     if (!k) alert = (stopped?.bad ?? 0) * seen;
 
     // first what decides the colour of the background
-    const wild = k === 5 ? smooth(0.3, 0.5, q) * here : 0;
-    if (k === 1) alert = smooth(0.45, 0.8, q) * 0.4 * here;
-    if (k === 5) alert = wild * 0.45;
+    const wild = name === 'recorder' ? smooth(0.3, 0.5, q) * here : 0;
+    if (name === 'prompt') alert = smooth(0.45, 0.8, q) * 0.4 * here;
+    if (name === 'recorder') alert = wild * 0.45;
 
     const heart = project(view, [c, 0, 0]);
     gl.depthMask(true);
@@ -441,7 +484,7 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
 
     if (!k) gate(hoop([0, 0, 0], [1, 0, 0]), RADIUS, 1, alert);
 
-    if (k === 1) {
+    if (name === 'prompt') {
       // one plate from the front. from the side there are three
       const open = Math.max(smooth(0.02, 0.5, q), 0.02), sweep = smooth(0.46, 0.8, q), bad = smooth(0.3, 0.55, q);
       slabs.forEach((ink, i) => {
@@ -453,7 +496,7 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
       info = { at: [c + 1.05 * open, 1.12 * open + SLAB[1] + 0.14, 0], above: true, text: 'Hidden prompt injection. Stopped.', show: smooth(0.8, 0.88, q) * (1 - smooth(0.7, 0.73, p)) };
     }
 
-    if (k === 2) {
+    if (name === 'mcp') {
       const lean = hoop([c, 0, 0], [0.22, 1, 0.3]), lean2 = hoop([c, 0, 0], [-0.1, 1, -0.2]), front = unit(minus(eye, [c, 0, 0])), side = unit(cross([0, 1, 0], front));
       const spread = 1 + burst * 1.6, on = (m, a, r) => [0, 1, 2].map(i => m[12 + i] + (m[4 + i] * Math.cos(a) + m[8 + i] * Math.sin(a)) * r * spread);
       circle(lean, [1.5 * spread, 0.011, 0], { power: 0.8 * here, solid: here });
@@ -473,7 +516,7 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
       alert = Math.max(alert, bad * (1 - fix) * 0.3 * here);
     }
 
-    if (k === 3) {
+    if (name === 'libraries') {
       const spread = 1 + smooth(0.04, 0.5, q) * 1.15 + burst * 2.4, big = smooth(0.34, 0.5, q), hold = smooth(0.52, 0.66, q), a = time * 0.12 + q * 1.1, t = 0.32;
       const model = frame([c, 0, 0], [Math.cos(a), Math.sin(a) * Math.sin(t), -Math.sin(a) * Math.cos(t)], [0, Math.cos(t), Math.sin(t)], [Math.sin(a), -Math.cos(a) * Math.sin(t), Math.cos(a) * Math.cos(t)]);
       use('boxes', { view, model, eye, spread, time, quiet: big, big, alpha: 1 - smooth(0.35, 1, burst) });
@@ -484,7 +527,27 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
       alert = Math.max(alert, big * 0.35 * here);
     }
 
-    if (k === 4) {
+    if (name === 'jar') {
+      // the list stands next to the open jar. each library gets a line to its name, and one has none
+      const m = plate([c, 0, 0], theta * 0.72, 0.12), place = (x, y, z) => [0, 1, 2].map(i => m[12 + i] + m[i] * x + m[4 + i] * y + m[8 + i] * z);
+      const open = smooth(0, 0.3, q), hold = smooth(0.62, 0.78, q), bad = smooth(0.56, 0.64, q), ticks = clamp((q - 0.26) / 0.28) * 4, away = 1 + burst * 1.8;
+      const jar = [1.3, 0.05, 0], half = [mix(0.86, 1.04, open), mix(1.1, 1.78, open), mix(0.5, 0.62, open)].map(v => v * away);
+      const corner = i => place(jar[0] + (i & 1 ? 1 : -1) * half[0], jar[1] + (i & 2 ? 1 : -1) * half[1], jar[2] + (i & 4 ? 1 : -1) * half[2]);
+      for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) line(corner(i), corner(i | bit), here * 1.15, { thick: 0.034, tint: i & 4 ? [1, 0.62, 0.3] : [1, 0.34, 0.5] });
+      put(m.map((v, i) => i < 12 ? v : [...place(-1.32 - burst * 2, Math.sin(time * 0.7) * 0.03, 0.1), 1][i - 12]), LIST, lists[Math.floor(ticks + 0.02)], { alpha: here, round1: 0.12, shine: Math.sin(time * 0.4) * 4 });
+      libraries.forEach(([ink, ticked], i) => {
+        const wrong = i === 4, done = wrong ? 0 : smooth(i, i + 0.7, ticks), y = wrong ? -1.2 : 1.36 - i * 0.56, z = (i % 2 ? -0.24 : 0.24) * open + bad * (wrong ? 0.55 : 0);
+        const at = place(jar[0] + (i % 2 ? 0.1 : -0.1) * open, (jar[1] + y * mix(0.62, 1, open)) * away + Math.sin(time * 0.9 + i * 1.7) * 0.025, z);
+        put(plate(at, theta * 0.86, 0.12, mix(0.78, 1, open)), LIBRARY, ink, { ink2: ticked, swap: done, done, bad: wrong ? bad : 0, alpha: here, round1: 0.09, shine: Math.sin(time * 0.35 + i) * 4 });
+        if (!wrong) return line(place(-1.32 + LIST[0] + 0.02, 0.535 - i * 0.425, 0.12), place(jar[0] - LIBRARY[0] - 0.08, jar[1] + y, z), done * here * 1.5, { thick: 0.05, flow: 1 });
+        const front = unit(minus(eye, at));
+        gate(hoop(add(at, front, 0.05), [front[0] + 0.24, front[1], front[2] - 0.4]), mix(3, 0.8, hold), hold * here, 1);
+        info = { at: add(at, [0, -0.88, 0]), text: 'In the jar, not in the SBOM', show: smooth(0.7, 0.78, q) * (1 - smooth(0.7, 0.73, p)) };
+      });
+      alert = Math.max(alert, bad * 0.3 * here);
+    }
+
+    if (name === 'commits') {
       // each ring is a commit, and the camera flies back in time
       const hold = smooth(0.62, 0.8, q);
       for (let i = 0; i < 9; i++) {
@@ -498,7 +561,7 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
       }
     }
 
-    if (k === 5) {
+    if (name === 'recorder') {
       const rise = smooth(0.02, 0.3, p) * (1 - burst * 0.9);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -512,7 +575,43 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
       info = { at: add(top, [0, 1.35, 0]), above: true, text: 'New: this plugin reads your credentials', show: smooth(0.42, 0.52, q) * (1 - smooth(0.7, 0.73, p)) };
     }
 
-    if (k === 6) {
+    if (name === 'helper') {
+      // a wall with the methods of a library. the new one flies to it, and its twin comes out
+      const found = smooth(0.42, 0.58, q), come = smooth(0.04, 0.46, q), hold = smooth(0.56, 0.72, q), twin = METHODS.indexOf('isBlank()'), round = 7;
+      const front = unit(minus(eye, [c, 0, 0])), side = unit(cross([0, 1, 0], front)), up = cross(front, side);
+      methods.forEach((ink, i) => {
+        const col = i % 5 - 2, row = 2 - Math.floor(i / 5), same = i === twin, a = col * 0.165, away = burst * (1.4 + (i * 7 % 5) * 0.5);
+        const wave = Math.sin(time * 0.8 + col * 0.9 + row * 1.3) * 0.07, wall = [c + 1.2 - Math.cos(a) * round + round + wave + away, row * 0.52 * (1 + away * 0.4), Math.sin(a) * round * (1 + away * 0.4)];
+        const pos = same ? lerp(wall, add(add([c, 0, 0], front, 0.75), up, 0.44), found) : wall;
+        put(plate(pos, same ? mix(-a, theta * 0.9, found) : -a, same ? 0.14 * found : 0, same ? mix(1, 1.5, found) : 1), METHOD, ink, { alpha: here * (same ? 1 : mix(0.95, 0.42, found)), done: same ? found : 0, layers: 3, round1: 0.07, shine: Math.sin(time * 0.3 + col * 0.8 + row * 0.5) * 3 });
+      });
+      const start = add(add(add([c, 0, 0], front, 3.4), side, 2.6), up, -1.7), end = add(add([c, 0, 0], front, 1.05), up, -0.42), pos = add(lerp(start, end, come), [0, Math.sin(time) * 0.02, 0]);
+      put(plate(add(pos, up, -burst * 2), theta * 0.9 + (1 - come) * 0.7, 0.14), OWN, own, { alpha: here * smooth(0.02, 0.14, q), layers: 6, round1: 0.12, shine: Math.sin(time * 0.5) * 4 });
+      const middle1 = add(add([c, 0, 0], front, 0.9), up, 0.02);
+      gate(hoop(middle1, [front[0] + 0.2, front[1], front[2] - 0.34]), mix(3.3, 1.3, hold), hold * here);
+      info = { at: add(middle1, up, -1.46), text: '', good: 'Already in Commons Lang', fixed: true, show: smooth(0.68, 0.78, q) * (1 - smooth(0.7, 0.73, p)) };
+    }
+
+    if (name === 'compare') {
+      // two versions of a file. lines that do the same melt together, and one can't
+      const m = plate([c, 0, 0], theta * 0.7, 0.14), place = (x, y, z) => [0, 1, 2].map(i => m[12 + i] + m[i] * x + m[4 + i] * y + m[8 + i] * z);
+      const bad = smooth(0.58, 0.66, q), hold = smooth(0.62, 0.78, q), apart = smooth(0, 0.16, q);
+      for (const [ink, way] of [[before, -1], [after, 1]]) put(plate(place(way * mix(0.76, 1.22, apart), 2.02, 0), theta * 0.8, 0.14), NAME, ink, { alpha: here * (1 - smooth(0.4, 0.55, q)), layers: 3, round1: 0.13 });
+      rows.forEach((inks, i) => {
+        const wrong = i === CHANGED, melt = smooth(0.2 + i * 0.035, 0.36 + i * 0.035, q), y = (1.54 - i * 0.42 - (i > CHANGED ? 0.3 * bad : 0)) * (1 + burst * 0.8), done = wrong ? 0 : smooth(0.7, 1, melt);
+        for (const way of [-1, 1]) {
+          const x = way * mix(mix(1.09, 1.22, apart), 0, melt), z = way * mix(0.16 * Math.sin(i * 1.3), wrong ? 0 : 0.05, melt) + (wrong ? melt * 0.3 : 0), off = wrong ? way * -0.19 * melt - 0.08 * bad : 0;
+          put(plate(place(x + way * burst * 2, y + off + Math.sin(time * 0.9 + i) * 0.012, z), theta * 0.8, 0.14), CODE, inks[way > 0 ? 1 : 0], { ink2: inks[2], swap: wrong ? 0 : melt, done, bad: wrong ? bad : 0, alpha: here, layers: 3, round1: 0.06, shine: Math.sin(time * 0.4 + i * 0.4) * 4 });
+        }
+        if (!wrong) return;
+        const at = place(0, y - 0.08, 0.4), front = unit(minus(eye, at));
+        gate(hoop(at, [front[0] + 0.2, front[1], front[2] - 0.34]), mix(3.4, 1.24, hold), hold * here, 1);
+        info = { at: add(at, [0, -1.36, 0]), text: 'This method really changed', show: smooth(0.7, 0.78, q) * (1 - smooth(0.7, 0.73, p)) };
+      });
+      alert = Math.max(alert, bad * 0.3 * here);
+    }
+
+    if (name === 'community') {
       const turnIn = smooth(0.1, 0.4, p);
       gate(hoop([c, 0, 0], [1, 0.05, 0.1]), RADIUS * 0.94, 0.9);
       const all = tags.length - 1, orbits = [hoop([c, 1.22, 0], [0.07, 1, 0.05]), hoop([c, -1.22, 0], [-0.07, 1, -0.05])], spin = time * 0.09 + p * 1.6;
@@ -550,6 +649,8 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
     }
 
     gl.depthMask(false);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    for (const x of lines) if (x.power > 0.01) { use('line', { view, eye, time, ...x }); strip(); }
     if (next) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       const near = Math.abs(next.at[0] - eye[0]);
@@ -558,9 +659,9 @@ export function createFlight(canvas, { at = () => 0, top = () => 0, label, view:
       strip();
     }
     gl.blendFunc(gl.ONE, gl.ONE);
-    use('dust', { view: multiply(view, frame([c, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1])), eye: minus(eye, [c, 0, 0]), time, alert, thick: 0.017, d1: world.d[0], d2: world.d[1], gate: k ? 0 : 1, rush: shot.rush, wide: k ? 14 : 8, clear: k && k !== 4 ? shot.calm * WORLDS[k].far * 1.02 : 0 });
+    use('dust', { view: multiply(view, frame([c, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1])), eye: minus(eye, [c, 0, 0]), time, alert, thick: 0.017, d1: world.d[0], d2: world.d[1], gate: k ? 0 : 1, rush: shot.rush, wide: k ? 14 : 8, clear: k && name !== 'commits' ? shot.calm * WORLDS[k].far * 1.02 : 0 });
     strip(Math.round((small ? 170 : 420) * (k ? 0.8 : 1)));
-    if (k === 6) {
+    if (name === 'community') {
       const right = unit(cross([0, 1, 0], minus(eye, [c, 0, 0]))), up = unit(cross(minus(eye, [c, 0, 0]), right));
       for (let i = 0; i < 26; i++) {
         const a = i * 2.4 + time * 0.03, r = 2.2 + (i * 0.37 % 1) * 3.4, y = Math.sin(i * 5.1) * 2.6;
