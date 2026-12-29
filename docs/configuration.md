@@ -89,4 +89,4 @@ mvn verify -Dhygiene.skip=true
 | `DEFAULT` | severities as listed in [Rules](rules.md) |
 | `STRICT` | WARNING becomes ERROR, INFO becomes WARNING |
 | `RELAXED` | ERROR becomes WARNING, WARNING becomes INFO. This includes hardcoded secrets, so the build no longer fails on them |
-| `SECURITY_ONLY` | keeps only `HM-SEC-*`, `HM-VLN-*`, `HM-LIC-*`, `HM-DEP-001`, `HM-SRC-004` and `HM-AI-001` to `HM-AI-003`. Custom rules are dropped |
+| `SECURITY_ONLY` | keeps only `HM-SEC-*`, `HM-VLN-*`, `HM-LIC-*`, `HM-DEP-001`, `HM-SRC-004`, `HM-SRC-007` and `HM-AI-001` to `HM-AI-003`. Custom rules are dropped |
