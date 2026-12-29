@@ -9,12 +9,12 @@ import java.util.Set;
 import java.util.TreeSet;
 
 public final class HygieneConfiguration {
-    private List<String> additionalScannedExtensions        = new ArrayList<>();
-    private List<String> additionalSensitiveFilenames       = new ArrayList<>();
-    private List<String> additionalSensitiveExtensions      = new ArrayList<>();
-    private List<String> readmeCandidates                   = new ArrayList<>();
-    private List<String> licenseCandidates                  = new ArrayList<>();
-    private List<String> additionalSkipDirectories          = new ArrayList<>();
+    private List<String> additionalScannedExtensions = new ArrayList<>();
+    private List<String> additionalSensitiveFilenames = new ArrayList<>();
+    private List<String> additionalSensitiveExtensions = new ArrayList<>();
+    private List<String> readmeCandidates = new ArrayList<>();
+    private List<String> licenseCandidates = new ArrayList<>();
+    private List<String> additionalSkipDirectories = new ArrayList<>();
     private List<String> additionalRequiredGitignorePatterns = new ArrayList<>();
     private int todoThreshold = 20;
     private Integer suppressWarningsLimit;
@@ -37,6 +37,7 @@ public final class HygieneConfiguration {
     private boolean validateSbom = false;
     private boolean checkSystemOut = false;
     private boolean checkTodos = false;
+    private boolean checkExistingHelpers = false;
     private Set<String> disabledRules = Set.of();
     private boolean scanCommitHistory = false;
     private boolean checkMigrations = false;
@@ -307,6 +308,14 @@ public final class HygieneConfiguration {
 
     public void setScanCommitHistory(boolean v) {
         this.scanCommitHistory = v;
+    }
+
+    public boolean isCheckExistingHelpers() {
+        return checkExistingHelpers;
+    }
+
+    public void setCheckExistingHelpers(boolean v) {
+        this.checkExistingHelpers = v;
     }
 
     public boolean isCheckMigrations() {

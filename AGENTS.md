@@ -8,6 +8,7 @@ HygieneMojo is a Maven plugin that checks the repository of a project. Java 17, 
 ./mvnw test -Dtest=WaiverTest     # one test class, a few seconds
 ./mvnw test                       # all unit tests
 ./mvnw verify                     # unit tests, integration builds, coverage. has to pass before a pull request
+./mvnw spotless:apply             # repairs the format of the java code, each local build does it too
 python3 .github/scripts/changelog.py check
 ```
 

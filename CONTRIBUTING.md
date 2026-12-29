@@ -139,6 +139,7 @@ Only use made-up values. If the test says that the plugin does something else th
 - Keep PRs focused on one change, and include tests for any behaviour change.
 - You can have three open pull requests at a time, drafts included. GitHub accepts the next one when one of them is merged or closed.
 - `./mvnw verify` must pass. It also fails on compiler warnings and when line coverage drops below 95% or branch coverage drops below 88%.
+- Each build on your computer repairs the format of the Java code, so there is nothing to learn about it. If you change something after the last build, run `./mvnw spotless:apply`.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org) (`feat:`, `fix:`, `docs:`, `test:`...). Leave out lines that promote a tool, such as "Made by X", in the description too.
 - For user-facing changes, add a small file to [changelog.d](changelog.d/README.md), for example `123.fixed.md`. Don't edit CHANGELOG.md, otherwise pull requests conflict with each other.
 - Only comment where the reason isn't obvious from the code.
@@ -152,6 +153,7 @@ All of these have to pass:
 | Check | What it does | Run it locally |
 |-------|--------------|----------------|
 | Build | unit tests, integration builds and the coverage minimum on JDK 17, 21 and 25, and on Windows | `./mvnw verify` |
+| Format | the Java code has the same format everywhere | `./mvnw spotless:apply` |
 | Integration builds | the plugin works on Maven 3.6.3, the oldest supported version | `./mvnw verify -Dinvoker.mavenHome=<path to Maven 3.6.3>` |
 | Self-check | runs the plugin you changed against this repository | `./mvnw install`, then the `check` goal as above |
 | Release build | builds the source and javadoc jars and the SBOM twice, so broken javadoc or a build that isn't reproducible fails here and not during a release | `./mvnw -P release package` |

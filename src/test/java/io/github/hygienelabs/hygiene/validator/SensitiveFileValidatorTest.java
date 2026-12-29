@@ -168,7 +168,7 @@ class SensitiveFileValidatorTest {
     @Test
     void certificateFileThatCannotBeReadAsTextIsReported() throws Exception {
         Files.createDirectories(root.resolve("certs"));
-        Files.write(root.resolve("certs/root.der"), new byte[] {(byte) 0x30, (byte) 0x82, 0x00, (byte) 0xFF});
+        Files.write(root.resolve("certs/root.der"), new byte[]{(byte) 0x30, (byte) 0x82, 0x00, (byte) 0xFF});
 
         assertThat(validator.validate(context(root))).singleElement()
                 .satisfies(f -> assertThat(f.location().filePath()).isEqualTo("certs/root.der"));

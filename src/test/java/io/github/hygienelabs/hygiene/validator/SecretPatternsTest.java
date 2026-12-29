@@ -1,8 +1,8 @@
 package io.github.hygienelabs.hygiene.validator;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class SecretPatternsTest {
 
@@ -29,10 +29,10 @@ class SecretPatternsTest {
     @Test
     void bearerWordInCommentIsNotReported() {
         assertThat(SecretPatterns.match(
-                        "App.java",
-                        "// the assertion's Bearer SubjectConfirmationData element must match",
-                        "",
-                        false))
+                "App.java",
+                "// the assertion's Bearer SubjectConfirmationData element must match",
+                "",
+                false))
                 .isNull();
     }
 }

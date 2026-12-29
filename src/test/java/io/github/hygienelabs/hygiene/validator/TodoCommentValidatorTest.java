@@ -107,8 +107,8 @@ class TodoCommentValidatorTest {
             write(root, "src/main/java/File" + i + ".java", todos(1));
         }
 
-        assertThat(validator.validate(context(root, enabled()))).singleElement().satisfies(f ->
-                assertThat(f.message()).contains("... and 2 more files"));
+        assertThat(validator.validate(context(root, enabled()))).singleElement()
+                .satisfies(f -> assertThat(f.message()).contains("... and 2 more files"));
     }
 
     @Test

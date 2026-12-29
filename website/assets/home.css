@@ -20,9 +20,9 @@ body::before { opacity: 0; animation: none; }
 .world p { max-width: 440px; margin: 20px 0 0; font-size: 19px; }
 .home .small { font-size: 15px; color: #a994a6; }
 .world .actions { margin-top: 28px; }
-.home .world .soon { margin: 0 0 16px; padding: 5px 14px; border-radius: 99px; background: #fff4e6; color: #33121e; font-weight: 650; font-size: 15px; line-height: 1.4; }
+.home .world .since { width: fit-content; margin: 0 0 16px; padding: 5px 14px; border-radius: 99px; background: #fff4e6; color: #33121e; font-weight: 650; font-size: 15px; line-height: 1.4; }
 .flight__canvas, .flight__stops, .flight__cue, .flight__label { display: none; }
-.flies .flight { height: calc(var(--long, 1510vh) + 100svh); margin-top: calc(var(--bar) * -1); padding: 0; }
+.flies .flight { height: calc(var(--long, 2040vh) + 100svh); margin-top: calc(var(--bar) * -1); padding: 0; }
 .flies .flight__stage { position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 480px; overflow: hidden; background: var(--ground); }
 .flies .flight__canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .flies .world { position: absolute; left: var(--side); top: var(--bar); bottom: 0; width: calc(43vw - var(--side)); max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
@@ -50,7 +50,7 @@ body::before { opacity: 0; animation: none; }
   .home .world .small { margin-top: 10px; }
   .world .actions { margin-top: 18px; gap: 10px; }
   .world .button { min-height: 44px; padding: 0 20px; }
-  .home .world .soon { margin-bottom: 10px; font-size: 14px; }
+  .home .world .since { margin-bottom: 10px; font-size: 14px; }
   .flies .flight__cue { display: none; }
   .flight__label span { font-size: 14px; padding: 7px 15px; }
 }
@@ -105,6 +105,15 @@ body::before { opacity: 0; animation: none; }
 .home .group a:hover { color: #fff; background: rgb(255 127 69 / .16); padding-left: 20px; }
 .group a span { flex: 1; }
 .group code { flex: none; font-size: 12.5px; color: #a08c9d; background: none; }
+
+/* the smaller news, on cards that tilt towards the pointer */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 24px; perspective: 1200px; }
+.home a.card { display: block; padding: 28px 26px 26px; border-radius: 24px; border: 1px solid var(--line); background: radial-gradient(320px circle at var(--mx, 50%) var(--my, -120px), rgb(255 120 70 / .24), transparent 70%), rgb(20 12 22 / .8); color: #cdbdc8; }
+.card h3 { text-wrap: balance; }
+.card p { margin: 0; font-size: 17px; line-height: 1.5; }
+.home a.card:hover, .home a.card:focus-visible { border-color: rgb(255 140 90 / .55); }
+.moves .card.on { transition: opacity .9s cubic-bezier(.2, .7, .2, 1), transform .25s ease-out, border-color .3s; }
+.moves .card.on:hover { transform: rotateX(calc(var(--rx, 0) * 7deg)) rotateY(calc(var(--ry, 0) * 7deg)) translateZ(18px); }
 
 /* the documentation */
 .docs dl { margin: 0; border-top: 1px solid var(--line); }

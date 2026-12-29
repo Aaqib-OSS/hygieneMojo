@@ -130,7 +130,8 @@ final class GitignorePatterns {
                 if (!reached[i]) continue;
                 Step step = steps.get(i);
                 if (step.kind() == Kind.ONE) next[i + 1] |= step.fits().test(c);
-                else next[i] |= step.kind() != Kind.NAME || c != '/';
+                else
+                    next[i] |= step.kind() != Kind.NAME || c != '/';
             }
             skip(steps, next, c == '/');
             reached = next;

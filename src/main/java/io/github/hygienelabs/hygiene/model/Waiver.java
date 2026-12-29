@@ -10,7 +10,10 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 // a finding that is accepted for a while. file and match are null when they don't matter
 public record Waiver(String ruleId, String file, String match, String reason, LocalDate expires) {
@@ -21,48 +24,8 @@ public record Waiver(String ruleId, String file, String match, String reason, Lo
     // path is relative to the directory maven was started from, null when the finding has no file
     public boolean covers(Finding finding, String path) {
         return ruleId.equalsIgnoreCase(finding.ruleId())
-                && (file == null || coversPath(path))
+                && (file == null || PathPattern.matches(file, path))
                 && (match == null || finding.message().contains(match));
-    }
-
-    // a path without * or ? is compared as before, a pattern is matched against the whole path
-    private boolean coversPath(String path) {
-        if (file.indexOf('*') < 0 && file.indexOf('?') < 0) {
-            return file.equals(path);
-        }
-        return path != null && path.matches(pattern(file));
-    }
-
-    /**
-     * Turns a path pattern into a regular expression: {@code *} matches within one folder, {@code **} across folders
-     * and {@code ?} matches a single character that is not a slash. As in git, {@code **}{@code /} also matches when
-     * there is no folder in between, so {@code src/**}{@code /*.java} covers {@code src/A.java} too.
-     */
-    private static String pattern(String glob) {
-        StringBuilder regex = new StringBuilder();
-        for (int i = 0; i < glob.length(); i++) {
-            char c = glob.charAt(i);
-            if (c == '*') {
-                if (i + 1 < glob.length() && glob.charAt(i + 1) == '*') {
-                    if (glob.startsWith("/", i + 2) && (i == 0 || glob.charAt(i - 1) == '/')) {
-                        // like git, **/ also matches when there is no folder in between
-                        regex.append("(?:.*/)?");
-                        i += 2;
-                    } else {
-                        regex.append(".*");
-                        i++;
-                    }
-                } else {
-                    regex.append("[^/]*");
-                }
-            } else if (c == '?') {
-                regex.append("[^/]");
-            } else {
-                if ("\\.[]{}()+-^$|".indexOf(c) >= 0) regex.append('\\');
-                regex.append(c);
-            }
-        }
-        return regex.toString();
     }
 
     // a waiver for every file hides every finding, disabledRules is the way to turn a rule off for the whole project
@@ -72,6 +35,36 @@ public record Waiver(String ruleId, String file, String match, String reason, Lo
             throw new IllegalArgumentException(where + ": '" + file
                     + "' covers every file, use disabledRules to turn a rule off for the whole project");
         }
+    }
+
+    /**
+     * Takes out the findings that are accepted.
+     *
+     * @param path the path of a finding from the directory maven was started from, null when it has no file
+     * @param log gets a line for each accepted finding
+     * @return the other findings. One whose waiver has expired says so
+     */
+    public static List<Finding> apply(List<Waiver> waivers, List<Finding> findings, LocalDate today,
+                                      Function<Finding, String> path, Consumer<String> log) {
+        if (waivers.isEmpty()) return findings;
+
+        List<Finding> kept = new ArrayList<>();
+        for (Finding f : findings) {
+            List<Waiver> matching = waivers.stream().filter(w -> w.covers(f, path.apply(f))).toList();
+            Optional<Waiver> valid = matching.stream().filter(w -> !w.isExpired(today)).findFirst();
+
+            if (valid.isPresent()) {
+                log.accept("HygieneMojo: waived until " + valid.get().expires() + " (" + valid.get().reason() + "): "
+                        + f.toLogLine());
+            } else if (!matching.isEmpty()) {
+                Waiver expired = matching.get(0);
+                kept.add(new Finding(f.severity(), f.validatorName(), f.message() + " (the waiver for this expired on "
+                        + expired.expires() + ": " + expired.reason() + ")", f.ruleId(), f.location()));
+            } else {
+                kept.add(f);
+            }
+        }
+        return kept;
     }
 
     // the last day still counts

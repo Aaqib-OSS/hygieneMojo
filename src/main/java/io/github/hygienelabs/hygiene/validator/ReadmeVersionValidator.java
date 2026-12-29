@@ -195,7 +195,7 @@ public final class ReadmeVersionValidator implements HygieneValidator {
                         case "groupId" -> block.groupId = resolve(value, properties);
                         case "artifactId" -> block.artifactId = resolve(value, properties);
                         case "version" -> block.version = resolveVersion(value, properties, elementLine);
-                        default -> { }
+                        default -> {}
                     }
                     element = null;
                 }

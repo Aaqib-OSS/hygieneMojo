@@ -7,7 +7,11 @@ import org.apache.maven.project.MavenProject;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
@@ -15,6 +19,7 @@ import java.util.TreeMap;
 public final class ReactorFindings {
 
     private static final String KEY = ReactorFindings.class.getName();
+    private static final String SUMMARY_KEY = KEY + ".summaryWritten";
 
     private ReactorFindings() {}
 
@@ -36,6 +41,32 @@ public final class ReactorFindings {
                 // what a parent pom passes on is found again in every module
                 .distinct()
                 .toList();
+    }
+
+    /**
+     * The findings of {@code all} that have not been appended to the job summary yet, up to
+     * {@code limit} findings for the whole build. Marks them as written on the root module,
+     * so each module appends only what is new.
+     */
+    @SuppressWarnings("unchecked")
+    public static List<Finding> markSummaryWritten(MavenProject root, List<Finding> all, int limit) {
+        synchronized (root) {
+            Set<List<Object>> written = (Set<List<Object>>) root.getContextValue(SUMMARY_KEY);
+            if (written == null) {
+                written = new LinkedHashSet<>();
+                root.setContextValue(SUMMARY_KEY, written);
+            }
+            List<Finding> fresh = new ArrayList<>();
+            for (Finding finding : all) {
+                if (written.size() >= limit) {
+                    break;
+                }
+                if (written.add(Arrays.asList(encode(finding)))) {
+                    fresh.add(finding);
+                }
+            }
+            return fresh;
+        }
     }
 
     private static Finding rebase(Finding f, File projectRoot, File sourceRoot) {

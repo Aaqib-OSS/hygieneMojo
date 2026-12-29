@@ -30,6 +30,7 @@ The goal does not inspect a Maven project and reads no data from the network. In
 | [`HM-LIC-003`](rules/HM-LIC-003.md) | LicenseComplianceValidator | WARNING | licenses are recognized and in the allowed list (opt-in) |
 | [`HM-GOV-004`](rules/HM-GOV-004.md) | SbomExistenceValidator | WARNING | the build output contains an SBOM (opt-in) |
 | [`HM-GOV-005`](rules/HM-GOV-005.md) | SbomExistenceValidator | WARNING | the SBOM is readable and lists components (opt-in) |
+| [`HM-GOV-007`](rules/HM-GOV-007.md) | SbomContentValidator | WARNING / INFO | the SBOM lists each library in the finished jar, with the same version (opt-in) |
 | [`HM-DEP-001`](rules/HM-DEP-001.md) | SnapshotDependencyValidator | ERROR / WARNING | no `-SNAPSHOT` dependencies, plugins or parents, except modules of the same build. WARNING when a managed dependency is not used |
 | [`HM-DEP-002`](rules/HM-DEP-002.md) | DependencyVersionPinningValidator | ERROR / WARNING | no version ranges like `[1.0,2.0)`, no `LATEST` or `RELEASE`. WARNING when a managed dependency is not used |
 | [`HM-DEP-003`](rules/HM-DEP-003.md) | DependencyVersionPinningValidator | WARNING | test libraries (JUnit, Mockito, AssertJ...) are not in compile scope |
@@ -41,9 +42,12 @@ The goal does not inspect a Maven project and reads no data from the network. In
 | [`HM-SRC-001`](rules/HM-SRC-001.md) | MergeConflictValidator | ERROR | no unresolved `<<<<<<<` / `>>>>>>>` conflict blocks |
 | [`HM-SRC-002`](rules/HM-SRC-002.md) | SystemOutValidator | WARNING | no `System.out` / `System.err` / `printStackTrace()` in main sources (opt-in) |
 | [`HM-SRC-003`](rules/HM-SRC-003.md) | TodoCommentValidator | INFO / WARNING | TODO/FIXME/HACK count, WARNING above `todoThreshold` (opt-in) |
+| [`HM-SRC-006`](rules/HM-SRC-006.md) | ExistingHelperValidator | INFO | a new helper method is not already in a library of the project (opt-in) |
 | [`HM-BLD-001`](rules/HM-BLD-001.md) | JavaVersionConsistencyValidator | WARNING / INFO | `maven.compiler.source/target/release` and `java.version` agree (INFO when none of them is set) |
 | [`HM-BLD-002`](rules/HM-BLD-002.md) | LargeFileValidator | WARNING | no files above `maxFileSizeMb` |
+| [`HM-BLD-003`](rules/HM-BLD-003.md) | BuildRecorder | ERROR / WARNING | no Maven plugin does something during the build that isn't in `hygiene-build.json` (opt-in) |
 | [`HM-SCM-001`](rules/HM-SCM-001.md) | ConventionalCommitValidator | WARNING | recent commits follow [Conventional Commits](https://www.conventionalcommits.org) (opt-in) |
+| [`HM-SCM-002`](rules/HM-SCM-002.md) | CompareMojo | WARNING | commits of the type `docs` or `style` leave the compiled code the same (goal [`compare`](compare.md)) |
 | [`HM-GOV-001`](rules/HM-GOV-001.md) | FileExistenceValidator | WARNING | a README exists in the project root |
 | [`HM-GOV-002`](rules/HM-GOV-002.md) | FileExistenceValidator | WARNING | a LICENSE exists in the project root |
 | [`HM-GOV-003`](rules/HM-GOV-003.md) | GitignoreValidator | WARNING / INFO | `.gitignore` exists and covers build output, IDE files, `.env`, keys |

@@ -45,6 +45,32 @@ jobs:
       - name: Build and test
         run: ${{ runner.os == 'Windows' && '.\mvnw.cmd' || './mvnw' }} -B -ntp clean verify
 
+  # a job of its own, so that a wrong format doesn't hide the results of the tests
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: 21
+          distribution: temurin
+
+      # a cache of its own, setup-java would share it with the build jobs, which need other plugins
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper/dists
+          key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Check the format of the Java code
+        run: ./mvnw -B -ntp spotless:check
+
   # building this repo needs a newer maven, but the plugin has to work on the oldest one the readme promises
   oldest-maven:
     name: Integration builds (Maven 3.6.3)
@@ -92,6 +118,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the comparison of the compiled code needs the commit before
+          fetch-depth: 2
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -110,6 +138,28 @@ jobs:
           mvn -B -ntp clean install -DskipTests -Dinvoker.skip=true
           VERSION=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
+
+      # a maven plugin that does something new in our own build has to be in hygiene-build.json.
+      # the jar is a copy, because the build deletes the one in target
+      - name: Record what the plugins do
+        run: |
+          cp "target/hygiene-maven-plugin-${VERSION}.jar" "$RUNNER_TEMP/recorder.jar"
+          mvn -B -ntp clean verify -DskipTests -Dinvoker.skip=true \
+            "-Dmaven.ext.class.path=$RUNNER_TEMP/recorder.jar" -Dhygiene.recordBuild=true
+
+      # tells a reviewer whether the change is only comments or formatting. the merge commit has main as its first parent
+      - name: Compare the compiled code
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          mvn -B -ntp compile "io.github.hygienelabs:hygiene-maven-plugin:${VERSION}:compare" \
+            -Dhygiene.baselineBranch=HEAD^1 | tee compare.log
+          {
+            echo '### Compiled code'
+            echo '```text'
+            sed -nE 's/^\[(INFO|WARNING)\] //p' compare.log | sed -n '/^HygieneMojo: /,/^BUILD/{/^-*$/d;/^BUILD/d;p;}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # run the plugin that was just built against this repo, with the action that others use
       - name: Self-check
@@ -329,7 +379,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [ build, oldest-maven, self-check, release-build, fuzz-tests, commits, changelog, dependency-review, workflows, docs ]
+    needs: [ build, format, oldest-maven, self-check, release-build, fuzz-tests, commits, changelog, dependency-review, workflows, docs ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
