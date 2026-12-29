@@ -45,7 +45,7 @@ To run it in every build, add it to your `pom.xml`:
 - [Configuration](configuration.md): all settings and the policy profiles.
 - [Existing projects](existing-projects.md): start without cleaning up first.
 - [Reports and CI](ci.md): GitHub Code Scanning, the GitHub Action, pull requests and multi-module builds.
-- [Supply chain checks](supply-chain.md): licenses, vulnerabilities and SBOMs.
+- [Supply chain checks](supply-chain.md): licenses, vulnerabilities, SBOMs and what the Maven plugins do.
 - [Custom rules](custom-rules.md): write your own rule in Java.
 - [How accurate the rules are](accuracy.md): measured in seven well-known projects.
 

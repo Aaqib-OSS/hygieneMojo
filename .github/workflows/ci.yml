@@ -111,6 +111,14 @@ jobs:
           VERSION=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
 
+      # a maven plugin that does something new in our own build has to be in hygiene-build.json.
+      # the jar is a copy, because the build deletes the one in target
+      - name: Record what the plugins do
+        run: |
+          cp "target/hygiene-maven-plugin-${VERSION}.jar" "$RUNNER_TEMP/recorder.jar"
+          mvn -B -ntp clean verify -DskipTests -Dinvoker.skip=true \
+            "-Dmaven.ext.class.path=$RUNNER_TEMP/recorder.jar" -Dhygiene.recordBuild=true
+
       # run the plugin that was just built against this repo, with the action that others use
       - name: Self-check
         uses: $/

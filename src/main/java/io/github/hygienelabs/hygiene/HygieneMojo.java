@@ -77,7 +77,7 @@ import java.util.Set;
 /** Checks the repository itself for hygiene findings and fails the build on errors. */
 @Mojo(name = "check", defaultPhase = LifecyclePhase.VALIDATE, threadSafe = true)
 public class HygieneMojo extends AbstractMojo {
-    private static final String DEFAULT_WAIVER_FILE = "hygiene-waivers.json";
+    static final String DEFAULT_WAIVER_FILE = "hygiene-waivers.json";
 
     // the findings of these depend on nothing but the line they point at. a pom finding can be caused
     // by a change somewhere else, a property for example, so those count for the whole file
@@ -90,7 +90,7 @@ public class HygieneMojo extends AbstractMojo {
             "HM-VLN-001", "HM-SEC-004", "HM-SRC-003", "HM-DB-001", "HM-DB-002", "HM-DB-003", "HM-SRC-005");
 
     private static final String SKIPPED_CHECKS_WARNED = "hygiene.repositoryChecksSkippedWarned";
-    private static final String DEFAULT_PLUGIN_KEY = "io.github.hygienelabs:hygiene-maven-plugin";
+    static final String DEFAULT_PLUGIN_KEY = "io.github.hygienelabs:hygiene-maven-plugin";
     // the names before 0.8.0. maven forwards the old groupId, but a pom that uses it still says the old one
     private static final String OLD_PLUGIN_KEY = "io.github.abhinandanjoshii:hygiene-maven-plugin";
     private static final String OLD_RULES = "META-INF/services/io.github.abhinandanjoshii.hygiene.spi.HygieneRule";
@@ -374,6 +374,20 @@ public class HygieneMojo extends AbstractMojo {
     @Parameter(property = "hygiene.migrationPath", defaultValue = "db/migration")
     private String migrationPath;
 
+    // BuildRecorder reads these two itself. they are here so that maven knows them
+
+    /**
+     * Record what each plugin does, and compare it with hygiene-build.json.
+     */
+    @Parameter(property = "hygiene.recordBuild", defaultValue = "false")
+    private boolean recordBuild;
+
+    /**
+     * Save what this build did in hygiene-build.json. Only for the command line.
+     */
+    @Parameter(property = "hygiene.updateBuildList", defaultValue = "false")
+    private boolean updateBuildList;
+
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
         if (skip) {
@@ -387,6 +401,7 @@ public class HygieneMojo extends AbstractMojo {
             warnAboutUnknownWaiverRules(waivers);
         }
         if (session != null) {
+            warnWhenBuildIsNotRecorded();
             warnWhenRepositoryChecksAreSkipped(session.getProjects(),
                     mojoExecution != null && mojoExecution.getSource() == MojoExecution.Source.CLI);
         }
@@ -441,14 +456,18 @@ public class HygieneMojo extends AbstractMojo {
     }
 
     private List<Waiver> readWaivers() throws MojoExecutionException {
-        File file = new File(waiverFile);
-        if (!file.isAbsolute()) file = new File(sourceRoot(), waiverFile);
-        if (!file.isFile() && waiverFile.equals(DEFAULT_WAIVER_FILE)) return List.of();
         try {
-            return Waiver.read(file);
+            return readWaivers(waiverFile, sourceRoot());
         } catch (IllegalArgumentException e) {
             throw new MojoExecutionException("HygieneMojo: invalid configuration: " + e.getMessage(), e);
         }
+    }
+
+    static List<Waiver> readWaivers(String waiverFile, File root) {
+        File file = new File(waiverFile);
+        if (!file.isAbsolute()) file = new File(root, waiverFile);
+        if (!file.isFile() && waiverFile.equals(DEFAULT_WAIVER_FILE)) return List.of();
+        return Waiver.read(file);
     }
 
     private ValidationContext buildContext() throws MojoExecutionException {
@@ -568,6 +587,14 @@ public class HygieneMojo extends AbstractMojo {
         getLog().warn("HygieneMojo: secrets, sensitive files, .gitignore and the other repository-wide checks"
                 + " did not run in this build, because " + reason + ". They run in the project Maven is started"
                 + " from: run Maven from the repository root without -pl or -rf, and declare the plugin in that pom.");
+    }
+
+    // a goal can't start the recorder, it would miss everything that ran before
+    private void warnWhenBuildIsNotRecorded() {
+        if ((recordBuild || updateBuildList) && project.isExecutionRoot() && !BuildRecorder.isActive(session)) {
+            getLog().warn("HygieneMojo: this build isn't recorded. recordBuild needs <extensions>true</extensions> in"
+                    + " the <plugin>, and has to be in the <configuration> of the plugin, not of an execution");
+        }
     }
 
     // null when a project of the build runs the repository-wide checks
@@ -740,27 +767,8 @@ public class HygieneMojo extends AbstractMojo {
     }
 
     List<Finding> applyWaivers(List<Finding> findings, List<Waiver> waivers, LocalDate today) {
-        if (waivers.isEmpty()) return findings;
-
-        List<Finding> kept = new ArrayList<>();
-        for (Finding f : findings) {
-            String path = f.location() == null ? null : ValidatorFileUtils.relativePath(
-                    sourceRoot(), new File(project.getBasedir(), f.location().filePath()));
-            List<Waiver> matching = waivers.stream().filter(w -> w.covers(f, path)).toList();
-            Optional<Waiver> valid = matching.stream().filter(w -> !w.isExpired(today)).findFirst();
-
-            if (valid.isPresent()) {
-                getLog().info("HygieneMojo: waived until " + valid.get().expires() + " (" + valid.get().reason() + "): "
-                        + f.toLogLine());
-            } else if (!matching.isEmpty()) {
-                Waiver expired = matching.get(0);
-                kept.add(new Finding(f.severity(), f.validatorName(), f.message() + " (the waiver for this expired on "
-                        + expired.expires() + ": " + expired.reason() + ")", f.ruleId(), f.location()));
-            } else {
-                kept.add(f);
-            }
-        }
-        return kept;
+        return Waiver.apply(waivers, findings, today, f -> f.location() == null ? null : ValidatorFileUtils.relativePath(
+                sourceRoot(), new File(project.getBasedir(), f.location().filePath())), getLog()::info);
     }
 
     // git reports resolved paths, so symlinks such as /tmp on macos must be resolved here too

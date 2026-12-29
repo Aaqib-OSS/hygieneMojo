@@ -139,6 +139,9 @@ Reports are written before the policy is enforced, so a failed build still leave
 ```text
 io.github.hygienelabs.hygiene
 ├── HygieneMojo                     the `check` goal, orchestration and build policy
+├── BuildRecorder                   records the whole build, loaded by Maven as an extension
+├── PluginSettings                  reads the configuration of the plugin for BuildRecorder
+├── Repositories                    the servers that belong to a build
 ├── json
 │   ├── Json                        string escaping shared by everything that writes JSON
 │   └── JsonReader                  minimal parser for OSV responses and SBOM files
@@ -149,6 +152,7 @@ io.github.hygienelabs.hygiene
 │   ├── HygieneConfiguration        user configuration handed to validators
 │   ├── PolicyProfile               DEFAULT, STRICT, RELAXED, SECURITY_ONLY
 │   ├── ProfileOverrides            applies a profile to a list of findings
+│   ├── PathPattern                 patterns such as src/**/*.java, for waivers and hygiene-build.json
 │   ├── ValidationContext           project + configuration + facts about the Maven session
 │   └── Waiver                      one entry of hygiene-waivers.json
 ├── report
@@ -185,6 +189,12 @@ io.github.hygienelabs.hygiene
     ├── AgentFiles                  which files are read by AI agents
     ├── McpServer                   finds the package an MCP server command downloads
     ├── JsonComments                removes comments and trailing commas from JSON
+    ├── BuildRecording              what happened in a build, and which goal did it
+    ├── BuildAction                 one thing that a goal did
+    ├── BuildPlaces                 which files count in a record, and how they are written
+    ├── BuildList                   hygiene-build.json: read, compare, add
+    ├── Programs                    the names of the programs in a command
+    ├── WorkTree                    what git status says before and after a build
     ├── Texts                       shortens long texts for a message
     └── EntropyUtils                Shannon entropy for secret detection
 ```
@@ -284,6 +294,7 @@ Each validator handles exactly one policy concern and returns an immutable list 
 | `HM-SRC-007` | LookAlikeLetterValidator | root | names in `*.java`, including tests | WARNING |
 | `HM-BLD-001` | JavaVersionConsistencyValidator | module | effective model properties | WARNING / INFO |
 | `HM-BLD-002` | LargeFileValidator | root | filesystem | WARNING |
+| `HM-BLD-003` | BuildRecorder (opt-in, no validator) | whole build | Flight Recorder + `git status` | ERROR / WARNING |
 | `HM-SCM-001` | ConventionalCommitValidator (opt-in) | root | `git log` | WARNING / INFO |
 | `HM-AI-001` | AgentConfigValidator (unpinned MCP server) | root | MCP configuration | WARNING |
 | `HM-AI-002` | AgentConfigValidator (credential) | root | MCP configuration | ERROR |
@@ -424,6 +435,20 @@ The jar comes from the project's artifact and the attached ones, so a jar with a
 `OsvClient` sends one `POST /v1/querybatch` for all direct dependencies, following pagination. That endpoint returns only ids, so summary and severity come from one `GET /v1/vulns/{id}` per distinct vulnerability. If such a lookup fails, the vulnerability is still reported, with severity UNKNOWN.
 
 The severity is GitHub's rating (`database_specific.severity`). CRITICAL and HIGH become ERROR, everything else WARNING. Entries with a `MAL-` id are malicious packages. They have no rating and are always an ERROR. When the batch request fails or Maven is offline, the result is a single INFO finding.
+
+---
+
+# Build Record
+
+`BuildRecorder` is no validator, because it needs the whole build and `check` is only one goal of it. Maven loads it from `META-INF/plexus/components.xml` when the plugin has `<extensions>true</extensions>`. An extension gets no `@Parameter`, so `PluginSettings` reads the settings in the order that Maven uses.
+
+1. It stands in front of Maven's `ExecutionListener`. The recording starts with the event `sessionStarted`, because an IDE reads the projects without building them.
+2. `BuildRecording` starts the Flight Recorder without stack traces, without a minimum duration and without a limit per second. The start and the end of each goal are events in the same recording, so everything has the same clock.
+3. At `sessionEnded`, before Maven prints whether the build was successful, it gives each event to a goal: the one that ran on that thread, or the one that made the thread. The JDK has threads that everybody shares. For those, all goals that ran at that moment count.
+4. `WorkTree` adds the files that git sees as changed and the recording doesn't have.
+5. `BuildList` compares the result with `hygiene-build.json`. The findings pass `disabledRules`, the waivers and the profile, as those of `check` do. They are in the log and not in the reports of `check`, which are finished by then.
+
+Only names leave these classes: of servers, programs and files. `Programs` drops the arguments of a command, because they can hold a password.
 
 ---
 
@@ -608,12 +633,13 @@ Every parameter has a `hygiene.*` property, so it can be set in the pom or on th
   * `dirty-project` fails, with every expected rule ID, correct SARIF locations, a valid and an expired waiver.
   * `duplicate-dependency` checks `HM-DEP-004`. It is skipped on Maven 3.10 and newer, which refuse such a pom themselves.
   * `custom-rule-project` runs a rule from the `custom-rule` jar, which is built first.
+  * `build-record` and `build-record-modules` record builds with a plugin that does what it is told (`build-record-plugin`, built first): one module, several in parallel, and a build that fails.
   * `multi-module` checks scoping, that SARIF paths are relative to the reactor root and that the SARIF file of the root has all findings.
 
   Violations such as conflict markers, secrets and `.env` are generated by `setup.groovy` at test time, so this repository never contains them.
 * **Fuzz tests** (`src/fuzz`, Jazzer, profile `fuzz`): random input for the code that reads files of a project, such as the JSON reader, the `.gitignore` rules, the secret patterns and the MCP server commands. They check that nothing crashes or hangs and that no password reaches a message. CI runs each one once, `fuzz.yml` searches for two minutes each after a change on `main` and once a week.
 * **Coverage**: JaCoCo report at `target/site/jacoco`.
-* **Self-check**: CI installs the freshly built plugin and runs `hygiene:check` against this repository.
+* **Self-check**: CI installs the freshly built plugin and runs `hygiene:check` against this repository. It also records our own build and compares it with `hygiene-build.json`.
 
 ```bash
 ./mvnw verify    # unit tests + integration tests + coverage
@@ -669,6 +695,9 @@ hygieneMojo
 │   ├── test/java/io/github/hygienelabs/hygiene
 │   ├── fuzz/java/io/github/hygienelabs/hygiene
 │   └── it
+│       ├── build-record
+│       ├── build-record-modules
+│       ├── build-record-plugin
 │       ├── clean-project
 │       ├── custom-rule
 │       ├── custom-rule-project

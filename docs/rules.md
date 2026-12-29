@@ -45,6 +45,7 @@ The goal does not inspect a Maven project and reads no data from the network. In
 | [`HM-SRC-006`](rules/HM-SRC-006.md) | ExistingHelperValidator | INFO | a new helper method is not already in a library of the project (opt-in) |
 | [`HM-BLD-001`](rules/HM-BLD-001.md) | JavaVersionConsistencyValidator | WARNING / INFO | `maven.compiler.source/target/release` and `java.version` agree (INFO when none of them is set) |
 | [`HM-BLD-002`](rules/HM-BLD-002.md) | LargeFileValidator | WARNING | no files above `maxFileSizeMb` |
+| [`HM-BLD-003`](rules/HM-BLD-003.md) | BuildRecorder | ERROR / WARNING | no Maven plugin does something during the build that isn't in `hygiene-build.json` (opt-in) |
 | [`HM-SCM-001`](rules/HM-SCM-001.md) | ConventionalCommitValidator | WARNING | recent commits follow [Conventional Commits](https://www.conventionalcommits.org) (opt-in) |
 | [`HM-GOV-001`](rules/HM-GOV-001.md) | FileExistenceValidator | WARNING | a README exists in the project root |
 | [`HM-GOV-002`](rules/HM-GOV-002.md) | FileExistenceValidator | WARNING | a LICENSE exists in the project root |

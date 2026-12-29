@@ -74,6 +74,8 @@ On the command line, list settings are comma-separated, so a value that itself c
 | `osvApiUrl` | `hygiene.osvApiUrl` | `https://api.osv.dev` | OSV endpoint, for a mirror or proxy |
 | `osvTimeoutSeconds` | `hygiene.osvTimeoutSeconds` | `30` | timeout per OSV request |
 | `validateSbom` | `hygiene.validateSbom` | `false` | check that the build produced an SBOM, and that it lists what is in the jar |
+| `recordBuild` | `hygiene.recordBuild` | `false` | record what each plugin does, and compare it with `hygiene-build.json`. Needs `<extensions>true</extensions>`, see [What the plugins do](supply-chain.md#what-the-plugins-do) |
+| | `hygiene.updateBuildList` | `false` | save what this build did in `hygiene-build.json`. Only for the command line |
 | `enableSpiRules` | `hygiene.enableSpiRules` | `true` | run [custom rules](custom-rules.md) found on the plugin classpath |
 | `readmeCandidates` | `hygiene.readmeCandidates` | `README.md`, `README`, `README.rst`... | accepted README names, replaces the defaults |
 | `licenseCandidates` | `hygiene.licenseCandidates` | `LICENSE`, `LICENSE.md`, `COPYING`... | accepted LICENSE names, replaces the defaults |
@@ -92,4 +94,4 @@ On the command line, list settings are comma-separated, so a value that itself c
 | `DEFAULT` | severities as listed in [Rules](rules.md) |
 | `STRICT` | WARNING becomes ERROR, INFO becomes WARNING |
 | `RELAXED` | ERROR becomes WARNING, WARNING becomes INFO. This includes hardcoded secrets, so the build no longer fails on them |
-| `SECURITY_ONLY` | keeps only `HM-SEC-*`, `HM-VLN-*`, `HM-LIC-*`, `HM-DEP-001`, `HM-SRC-004`, `HM-SRC-007` and `HM-AI-001` to `HM-AI-003`. Custom rules are dropped |
+| `SECURITY_ONLY` | keeps only `HM-SEC-*`, `HM-VLN-*`, `HM-LIC-*`, `HM-DEP-001`, `HM-BLD-003`, `HM-SRC-004`, `HM-SRC-007` and `HM-AI-001` to `HM-AI-003`. Custom rules are dropped |
