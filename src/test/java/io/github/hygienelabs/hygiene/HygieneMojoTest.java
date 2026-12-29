@@ -5,6 +5,7 @@ import io.github.hygienelabs.hygiene.model.FindingLocation;
 import io.github.hygienelabs.hygiene.model.HygieneConfiguration;
 import io.github.hygienelabs.hygiene.model.Severity;
 import io.github.hygienelabs.hygiene.model.ValidationContext;
+import io.github.hygienelabs.hygiene.model.Waiver;
 import io.github.hygienelabs.hygiene.spi.MarkerRule;
 import io.github.hygienelabs.hygiene.validator.ValidationScope;
 import org.apache.maven.model.Plugin;
@@ -21,6 +22,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -428,6 +430,41 @@ class HygieneMojoTest {
         write(root, "hygiene-waivers.json", WAIVER.formatted("2999-12-31"));
 
         assertThatThrownBy(mojo::execute).isInstanceOf(MojoFailureException.class);
+    }
+
+    @Test
+    void waiverForAnUnknownRuleIsReported() throws Exception {
+        write(root, "hygiene-waivers.json", "{\"waivers\": ["
+                + "{\"ruleId\": \"HM-SEC-03\", \"file\": \"app.properties\", \"reason\": \"test account\","
+                + " \"expires\": \"2999-12-31\"},"
+                + "{\"ruleId\": \"hm-sec-03\", \"file\": \"other.properties\", \"reason\": \"test account\","
+                + " \"expires\": \"2999-12-31\"}]}");
+
+        List<Waiver> waivers = Waiver.read(root.resolve("hygiene-waivers.json").toFile());
+
+        // the same id twice in another case is named once
+        assertThat(mojo.warnAboutUnknownWaiverRules(waivers)).containsExactly("HM-SEC-03");
+    }
+
+    @Test
+    void waiverForALowerCaseRuleIdIsStillReported() throws Exception {
+        write(root, "hygiene-waivers.json", "{\"waivers\": ["
+                + "{\"ruleId\": \"hm-sec-01\", \"file\": \"app.properties\", \"reason\": \"test account\","
+                + " \"expires\": \"2999-12-31\"}]}");
+
+        List<Waiver> waivers = Waiver.read(root.resolve("hygiene-waivers.json").toFile());
+
+        // a waiver ignores the case, so a lower case id is named like any other
+        assertThat(mojo.warnAboutUnknownWaiverRules(waivers)).containsExactly("HM-SEC-01");
+    }
+
+    @Test
+    void waiverForABuiltInOrACustomRuleNeedsNoWarning() {
+        List<Waiver> waivers = List.of(
+                new Waiver("HM-DEP-001", "pom.xml", null, "test account", LocalDate.of(2999, 1, 1)),
+                new Waiver("ACME-001", "pom.xml", null, "a rule of another plugin", LocalDate.of(2999, 1, 1)));
+
+        assertThat(mojo.warnAboutUnknownWaiverRules(waivers)).isEmpty();
     }
 
     @Test
