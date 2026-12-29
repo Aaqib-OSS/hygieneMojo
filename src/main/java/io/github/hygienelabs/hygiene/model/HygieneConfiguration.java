@@ -279,7 +279,7 @@ public final class HygieneConfiguration {
         return disabledRules;
     }
 
-private static List<String> stripped(List<String> values) {
+    private static List<String> stripped(List<String> values) {
         List<String> result = new ArrayList<>();
         if (values != null) {
             for (String value : values) {
