@@ -22,6 +22,21 @@ class Order {
 }
 ```
 
+A method reference and `append` or `write` count too. `src/main/java/shop/Names.java`:
+
+```java
+package shop;
+
+import java.util.List;
+
+class Names {
+    void print(List<String> names) {
+        names.forEach(System.out::println);
+        System.out.append("done");
+    }
+}
+```
+
 ## Not reported
 
 `src/main/java/shop/Order.java`:
