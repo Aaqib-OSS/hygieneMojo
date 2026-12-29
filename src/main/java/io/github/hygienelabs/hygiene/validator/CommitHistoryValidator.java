@@ -71,10 +71,10 @@ public final class CommitHistoryValidator implements HygieneValidator {
             reported.add(path);
             findings.add(Finding.of(Severity.ERROR, getClass().getSimpleName(),
                     "Commit " + line.commit() + " added a potential secret to " + path + ":" + line.line()
-                    + " that was removed later — matched pattern: " + match
-                    + ". It is still in the history: replace the credential, and squash or rewrite"
-                    + " the commits before they are merged.",
-                RULE_ID, committed.contains(path) ? FindingLocation.file(path) : null));
+                            + " that was removed later — matched pattern: " + match
+                            + ". It is still in the history: replace the credential, and squash or rewrite"
+                            + " the commits before they are merged.",
+                    RULE_ID, committed.contains(path) ? FindingLocation.file(path) : null));
         }
         return List.copyOf(findings);
     }
@@ -82,11 +82,12 @@ public final class CommitHistoryValidator implements HygieneValidator {
     // a sensitive file by name, added and removed again. its content may match no secret pattern,
     // and a binary keystore has no added lines at all, so the diff above never sees it
     private void scanAddedSensitiveFiles(ValidationContext context, File root, String base,
-            Set<String> reported, List<Finding> findings) throws IOException, InterruptedException {
+                                         Set<String> reported, List<Finding> findings)
+            throws IOException, InterruptedException {
         String log = GitDiff.gitDiffLines(root,
-            List.of("-c", "log.showSignature=false", "log", "--diff-filter=A", "--name-only",
-                    "--reverse", "--no-renames", "--relative"),
-            List.of(DiffLines.COMMIT_FORMAT, base + "..HEAD"));
+                List.of("-c", "log.showSignature=false", "log", "--diff-filter=A", "--name-only",
+                        "--reverse", "--no-renames", "--relative"),
+                List.of(DiffLines.COMMIT_FORMAT, base + "..HEAD"));
         if (log == null) return;
 
         Set<String> committed = Set.copyOf(RepositoryFiles.list(context));
@@ -104,8 +105,8 @@ public final class CommitHistoryValidator implements HygieneValidator {
                     || !SensitiveFileValidator.isSensitiveFile(path, context.getConfiguration())) continue;
 
             String content = commit == null ? null
-                                : Commands.gitOutput(root, "show", commit + ":./" + path);
-                        if (SensitiveFileValidator.isPublicCertificateOnly(path, content,
+                    : Commands.gitOutput(root, "show", commit + ":./" + path);
+            if (SensitiveFileValidator.isPublicCertificateOnly(path, content,
                     context.getConfiguration())) continue;
             reported.add(path);
             findings.add(Finding.of(Severity.ERROR, getClass().getSimpleName(),
@@ -137,4 +138,3 @@ public final class CommitHistoryValidator implements HygieneValidator {
                 RULE_ID);
     }
 }
-        

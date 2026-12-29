@@ -171,7 +171,7 @@ public final class SensitiveFileValidator implements HygieneValidator {
      * that also holds a private key, or that holds anything besides base64 between the certificate markers.
      */
     private static boolean isPublicCertificateOnly(String name, String text,
-                                                                   List<String> userExtensions) {
+                                                   List<String> userExtensions) {
         String lower = name.toLowerCase(Locale.ROOT);
         if (CERTIFICATE_EXTENSIONS.stream().noneMatch(lower::endsWith)) {
             return false;
