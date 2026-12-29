@@ -29,8 +29,8 @@ update: login page
 Commit messages:
 
 ```text
-fix(login): handle expired session
-feat: export the report as CSV
+fix(login): accept passwords with spaces
+feat: export orders as CSV
 ```
 
 ### Two scopes
@@ -38,8 +38,8 @@ feat: export the report as CSV
 Commit messages:
 
 ```text
-feat(api,web): add the export button
-fix(@acme/ui): align the table
+feat(api,web): add login
+fix(@acme/ui): handle null
 ```
 
 ### Breaking change and merge commit
@@ -47,18 +47,20 @@ fix(@acme/ui): align the table
 Commit messages:
 
 ```text
-feat!: drop support for Java 8
-Merge branch 'main' into feature/export
+feat!: drop support for Java 11
+Merge branch 'main' into feat/login
 ```
 
 ## How to fix it
 
-Write the type first: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert`. A scope in brackets and a `!` for a breaking change are fine.
+Write the type first: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` or `revert`. Set your own list with `"allowedCommitTypes": ["feat", "fix"]` in `hygiene.json`, or `-Dhygiene.allowedCommitTypes=feat,fix` on the command line. A scope in brackets and a `!` for a breaking change are fine.
 
 ## Good to know
 
-If you squash on merge, only the squashed message lands, so this mostly matters for a history you keep as is. It reads the last `-Dhygiene.commitCount=10` commits by default.
+The check reads the commits already in your history, `-Dhygiene.commitCount=10` of them by default. It doesn't see the message you're about to write, so a bad subject only shows up on the next build. It reads the history of the repository Maven runs in, so in a shallow clone it sees fewer commits, and outside a git repository it reports nothing. A repository with no commits yet is fine too.
 
-In the [baseline](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/baseline.md), each commit gets its own fingerprint, so an old message you accept stays accepted and a new one is still reported. See [Accept a finding](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/accept.md) for the file format.
+It skips commits a bot wrote, like dependabot, renovate and the GitHub web editor.
 
-To accept a finding, turn the rule off in `hygiene.json` with `"disabledRules": ["HM-SCM-001"]`, or set `"severityOverrides": { "HM-SCM-001": "INFO" }` to keep it as a note.
+## Accept a finding or turn the rule off
+
+To accept one finding, turn the rule off in `hygiene.json` with `"disabledRules": ["HM-SCM-001"]`, or set `"severityOverrides": { "HM-SCM-001": "INFO" }` to keep it as a note. See [Accept a finding](https://github.com/HygieneLabs/hygieneMojo/blob/main/docs/accept.md) for the other options.
