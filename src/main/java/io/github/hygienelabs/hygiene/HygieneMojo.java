@@ -27,6 +27,7 @@ import io.github.hygienelabs.hygiene.validator.HygieneValidator;
 import io.github.hygienelabs.hygiene.validator.JavaVersionConsistencyValidator;
 import io.github.hygienelabs.hygiene.validator.LargeFileValidator;
 import io.github.hygienelabs.hygiene.validator.LicenseComplianceValidator;
+import io.github.hygienelabs.hygiene.validator.LookAlikeLetterValidator;
 import io.github.hygienelabs.hygiene.validator.MergeConflictValidator;
 import io.github.hygienelabs.hygiene.validator.MigrationValidator;
 import io.github.hygienelabs.hygiene.validator.PluginVersionPinningValidator;
@@ -71,6 +72,7 @@ import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.Set;
 
+/** Checks the repository itself for hygiene findings and fails the build on errors. */
 @Mojo(name = "check", defaultPhase = LifecyclePhase.VALIDATE, threadSafe = true)
 public class HygieneMojo extends AbstractMojo {
     static final String DEFAULT_WAIVER_FILE = "hygiene-waivers.json";
@@ -78,7 +80,7 @@ public class HygieneMojo extends AbstractMojo {
     // the findings of these depend on nothing but the line they point at. a pom finding can be caused
     // by a change somewhere else, a property for example, so those count for the whole file
     private static final Set<String> LINE_RULES = Set.of(
-            "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004");
+            "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004", "HM-SRC-007");
 
     // a vulnerability can be published against a pom nobody touched, HM-SRC-003 summarizes the whole project,
     // and the others compare with the branch themselves
@@ -91,145 +93,290 @@ public class HygieneMojo extends AbstractMojo {
     private static final String OLD_PLUGIN_KEY = "io.github.abhinandanjoshii:hygiene-maven-plugin";
     private static final String OLD_RULES = "META-INF/services/io.github.abhinandanjoshii.hygiene.spi.HygieneRule";
 
+    /**
+     * The Maven project being built.
+     */
     @Parameter(defaultValue = "${project}", readonly = true, required = true)
     private MavenProject project;
 
+    /**
+     * The Maven session.
+     */
     @Parameter(defaultValue = "${session}", readonly = true)
     private MavenSession session;
 
+    /**
+     * The plugin descriptor.
+     */
     @Parameter(defaultValue = "${plugin}", readonly = true)
     private PluginDescriptor plugin;
 
+    /**
+     * The current mojo execution.
+     */
     @Parameter(defaultValue = "${mojoExecution}", readonly = true)
     private MojoExecution mojoExecution;
 
+    /**
+     * The project build directory.
+     */
     @Parameter(defaultValue = "${project.build.directory}", readonly = true)
     private File buildDirectory;
 
+    /**
+     * Large-file threshold.
+     */
     @Parameter(property = "hygiene.maxFileSizeMb", defaultValue = "10")
     private int maxFileSizeMb;
 
+    /**
+     * Fail the build on any ERROR finding.
+     */
     @Parameter(property = "hygiene.failOnError", defaultValue = "true")
     private boolean failOnError;
 
+    /**
+     * Also fail on WARNING findings.
+     */
     @Parameter(property = "hygiene.failOnWarning", defaultValue = "false")
     private boolean failOnWarning;
 
+    /**
+     * Skip all checks.
+     */
     @Parameter(property = "hygiene.skip", defaultValue = "false")
     private boolean skip;
 
+    /**
+     * Write target/hygiene-report.json.
+     */
     @Parameter(property = "hygiene.generateReport", defaultValue = "true")
     private boolean generateReport;
 
+    /**
+     * Write target/hygiene-report.sarif.
+     */
     @Parameter(property = "hygiene.generateSarif", defaultValue = "true")
     private boolean generateSarif;
 
+    /**
+     * TODO count before INFO becomes WARNING.
+     */
     @Parameter(property = "hygiene.todoThreshold", defaultValue = "20")
     private int todoThreshold;
 
-    @Parameter
+    /**
+     * Extra extensions for the secret, merge-conflict and hidden character scans.
+     */
+    @Parameter(property = "hygiene.additionalScannedExtensions")
     private List<String> additionalScannedExtensions = new ArrayList<>();
 
-    @Parameter
+    /**
+     * Extra filenames treated as sensitive.
+     */
+    @Parameter(property = "hygiene.additionalSensitiveFilenames")
     private List<String> additionalSensitiveFilenames = new ArrayList<>();
 
-    @Parameter
+    /**
+     * Extra extensions treated as sensitive.
+     */
+    @Parameter(property = "hygiene.additionalSensitiveExtensions")
     private List<String> additionalSensitiveExtensions = new ArrayList<>();
 
-    @Parameter
+    /**
+     * Accepted README names, replaces the defaults.
+     */
+    @Parameter(property = "hygiene.readmeCandidates")
     private List<String> readmeCandidates = new ArrayList<>();
 
-    @Parameter
+    /**
+     * Accepted LICENSE names, replaces the defaults.
+     */
+    @Parameter(property = "hygiene.licenseCandidates")
     private List<String> licenseCandidates = new ArrayList<>();
 
-    @Parameter
+    /**
+     * Extra directory names to skip (target, .git, .idea, .mvn, node_modules are always skipped,
+     * except that .mvn is scanned for secrets unless you list it here, and a package named target, for
+     * example below src/main/java, is scanned). A git submodule or another clone inside the project is
+     * always skipped, also when it is a module of the build.
+     */
+    @Parameter(property = "hygiene.additionalSkipDirectories")
     private List<String> additionalSkipDirectories = new ArrayList<>();
 
-    @Parameter
+    /**
+     * Extra patterns .gitignore must contain.
+     */
+    @Parameter(property = "hygiene.additionalRequiredGitignorePatterns")
     private List<String> additionalRequiredGitignorePatterns = new ArrayList<>();
 
+    /**
+     * Enable Conventional Commits validation.
+     */
     @Parameter(property = "hygiene.validateCommits", defaultValue = "false")
     private boolean validateCommits;
 
+    /**
+     * Number of recent non-merge commits to check.
+     */
     @Parameter(property = "hygiene.commitCheckCount", defaultValue = "20")
     private int commitCheckCount;
 
-    @Parameter
+    /**
+     * Commit types to accept, replaces the defaults.
+     */
+    @Parameter(property = "hygiene.allowedCommitTypes")
     private List<String> allowedCommitTypes = new ArrayList<>();
 
+    /**
+     * Enable the entropy pass of secret detection.
+     */
     @Parameter(property = "hygiene.entropyDetection", defaultValue = "true")
     private boolean entropyDetection;
 
+    /**
+     * Bits/char for base64 values (hex uses this minus 1.5).
+     */
     @Parameter(property = "hygiene.entropyThreshold", defaultValue = "4.5")
     private double entropyThreshold;
 
+    /**
+     * Run custom rules found on the plugin classpath.
+     */
     @Parameter(property = "hygiene.enableSpiRules", defaultValue = "true")
     private boolean enableSpiRules;
 
+    /**
+     * Enable license checks.
+     */
     @Parameter(property = "hygiene.validateLicenses", defaultValue = "false")
     private boolean validateLicenses;
 
-    @Parameter
+    /**
+     * If set, any other license is a WARNING.
+     */
+    @Parameter(property = "hygiene.allowedLicenses")
     private List<String> allowedLicenses = new ArrayList<>();
 
-    @Parameter
+    /**
+     * Licenses that fail the build.
+     */
+    @Parameter(property = "hygiene.deniedLicenses")
     private List<String> deniedLicenses = new ArrayList<>();
 
+    /**
+     * Look up dependencies on OSV.dev.
+     */
     @Parameter(property = "hygiene.checkVulnerabilities", defaultValue = "false")
     private boolean checkVulnerabilities;
 
+    /**
+     * OSV endpoint, for a mirror or proxy.
+     */
     @Parameter(property = "hygiene.osvApiUrl", defaultValue = "https://api.osv.dev")
     private String osvApiUrl;
 
+    /**
+     * Timeout per OSV request.
+     */
     @Parameter(property = "hygiene.osvTimeoutSeconds", defaultValue = "30")
     private int osvTimeoutSeconds;
 
+    /**
+     * Report only findings in code changed since baselineBranch.
+     */
     @Parameter(property = "hygiene.baseline", defaultValue = "false")
     private boolean baseline;
 
+    /**
+     * Branch to compare with, also for scanCommitHistory and checkMigrations.
+     */
     @Parameter(property = "hygiene.baselineBranch", defaultValue = "main")
     private String baselineBranch;
 
+    /**
+     * DEFAULT, STRICT, RELAXED or SECURITY_ONLY, see Policy profiles.
+     */
     @Parameter(property = "hygiene.profile", defaultValue = "DEFAULT")
     private String profile;
 
+    /**
+     * Check that the build produced an SBOM.
+     */
     @Parameter(property = "hygiene.validateSbom", defaultValue = "false")
     private boolean validateSbom;
 
+    /**
+     * Report console output in main sources.
+     */
     @Parameter(property = "hygiene.checkSystemOut", defaultValue = "false")
     private boolean checkSystemOut;
 
+    /**
+     * Count TODO comments.
+     */
     @Parameter(property = "hygiene.checkTodos", defaultValue = "false")
     private boolean checkTodos;
 
+    /**
+     * Maximum @SuppressWarnings annotations before a WARNING.
+     */
     @Parameter(property = "hygiene.suppressWarningsLimit")
     private Integer suppressWarningsLimit;
 
+    /**
+     * Maximum NOSONAR comment markers before a WARNING.
+     */
     @Parameter(property = "hygiene.noSonarLimit")
     private Integer noSonarLimit;
 
+    /**
+     * Maximum @Disabled test annotations before a WARNING.
+     */
     @Parameter(property = "hygiene.disabledTestsLimit")
     private Integer disabledTestsLimit;
 
+    /**
+     * Rule IDs to turn off, custom rules included.
+     */
     @Parameter(property = "hygiene.disabledRules")
     private List<String> disabledRules = new ArrayList<>();
 
+    /**
+     * File with accepted findings, see Waivers.
+     */
     @Parameter(property = "hygiene.waiverFile", defaultValue = DEFAULT_WAIVER_FILE)
     private String waiverFile;
 
+    /**
+     * Look for secrets in the commits since baselineBranch.
+     */
     @Parameter(property = "hygiene.scanCommitHistory", defaultValue = "false")
     private boolean scanCommitHistory;
 
+    /**
+     * Check Flyway migrations.
+     */
     @Parameter(property = "hygiene.checkMigrations", defaultValue = "false")
     private boolean checkMigrations;
 
+    /**
+     * Directory of the migrations, found at any depth.
+     */
     @Parameter(property = "hygiene.migrationPath", defaultValue = "db/migration")
     private String migrationPath;
 
     // BuildRecorder reads these two itself. they are here so that maven knows them
+
+    /**
+     * Record what each plugin does, and compare it with hygiene-build.json.
+     */
     @Parameter(property = "hygiene.recordBuild", defaultValue = "false")
     private boolean recordBuild;
 
+    /**
+     * Save what this build did in hygiene-build.json. Only for the command line.
+     */
     @Parameter(property = "hygiene.updateBuildList", defaultValue = "false")
     private boolean updateBuildList;
 
@@ -242,6 +389,9 @@ public class HygieneMojo extends AbstractMojo {
 
         ValidationContext context = buildContext();
         List<Waiver> waivers = readWaivers();
+        if (context.isExecutionRoot()) {
+            warnAboutUnknownWaiverRules(waivers);
+        }
         if (session != null) {
             warnWhenBuildIsNotRecorded();
             warnWhenRepositoryChecksAreSkipped(session.getProjects(),
@@ -405,6 +555,7 @@ public class HygieneMojo extends AbstractMojo {
                 new CommitHistoryValidator(),
                 new MigrationValidator(),
                 new HiddenCharacterValidator(),
+                new LookAlikeLetterValidator(),
                 new AgentConfigValidator(),
                 new ReadmeVersionValidator()
         );
@@ -583,6 +734,25 @@ public class HygieneMojo extends AbstractMojo {
         return loc.hasRegion() && LINE_RULES.contains(f.ruleId())
                 ? changed.contains(file, loc.startLine(), loc.endLine())
                 : changed.contains(file);
+    }
+
+    // a waiver for a rule that does not exist hides nothing, so it is a warning and not a failure. A custom rule has
+    // an id of its own, which this plugin does not know, so only the built-in prefix is checked. Once per build.
+    List<String> warnAboutUnknownWaiverRules(List<Waiver> waivers) {
+        List<String> unknown = new ArrayList<>();
+        for (Waiver waiver : waivers) {
+            String id = waiver.ruleId();
+            if (id == null) continue;
+            // waivers ignore the case, so a lower case id is checked the same way as disabledRules does
+            String upper = id.toUpperCase(Locale.ROOT);
+            if (!upper.startsWith("HM-")) continue;
+            if (SarifReportWriter.isBuiltInRule(upper)) continue;
+            if (!unknown.contains(upper)) unknown.add(upper);
+        }
+        for (String id : unknown) {
+            getLog().warn("HygieneMojo: a waiver names '" + id + "', there is no such rule");
+        }
+        return unknown;
     }
 
     List<Finding> applyWaivers(List<Finding> findings, List<Waiver> waivers, LocalDate today) {
