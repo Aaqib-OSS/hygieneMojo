@@ -33,6 +33,8 @@ Decide which side is right, or combine both, and delete the three marker lines. 
 
 ## Good to know
 
+The default scan includes files ending in `.js`, `.ts`, `.css`, `.py`, `.gradle`, `.kts`, `.sh`, `.toml` or `Dockerfile`. Matching ignores case.
+
 A line with only `=======` is a heading in Markdown, so it counts only between the other two markers.
 
 ## Accept a finding or turn the rule off
