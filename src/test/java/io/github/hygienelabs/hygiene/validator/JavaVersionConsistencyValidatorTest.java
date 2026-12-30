@@ -113,6 +113,42 @@ class JavaVersionConsistencyValidatorTest {
     }
 
     @Test
+    void aVersionInTheImageNameIsUsedInsteadOfTheTag() throws Exception {
+        // 1.20 is the version of the Red Hat image itself, and the image runs Java 17
+        write(root, "Dockerfile", "FROM registry.access.redhat.com/ubi9/openjdk-17-runtime:1.20\n");
+        assertThat(run("maven.compiler.release", "17")).isEmpty();
+
+        write(root, "Dockerfile", "FROM registry.access.redhat.com/ubi9/openjdk-21:1.20\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
+    void anOlderVersionInTheImageNameIsReported() throws Exception {
+        write(root, "Dockerfile", "FROM registry.access.redhat.com/ubi9/openjdk-17-runtime:1.20\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("Java 17").contains("Java 21"));
+    }
+
+    @Test
+    void aVersionInTheImageNameNeedsNoTag() throws Exception {
+        write(root, "Dockerfile", "FROM registry.access.redhat.com/ubi9/openjdk-17-runtime\n");
+
+        assertThat(run("maven.compiler.release", "21")).singleElement()
+                .satisfies(finding -> assertThat(finding.message()).contains("Java 17"));
+    }
+
+    @Test
+    void anImageWithoutATagOrAVersionInItsNameIsLeftAlone() throws Exception {
+        write(root, "Dockerfile", "FROM eclipse-temurin\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+
+        // the colon of a registry port is not a tag
+        write(root, "Dockerfile", "FROM localhost:5000/eclipse-temurin\n");
+        assertThat(run("maven.compiler.release", "21")).isEmpty();
+    }
+
+    @Test
     void aPlatformFlagBeforeTheImageIsSkipped() throws Exception {
         write(root, "Dockerfile", "FROM --platform=linux/amd64 eclipse-temurin:17-jre\n");
 
