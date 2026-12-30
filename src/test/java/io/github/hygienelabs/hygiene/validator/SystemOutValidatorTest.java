@@ -140,4 +140,26 @@ class SystemOutValidatorTest {
                         .contains("src/main/java/A.java")
                         .doesNotContain(root.toString()));
     }
+
+    @Test
+    void ioAndStaticImportsAreReported() throws Exception {
+        write(root, "src/main/java/A.java", String.join("\n",
+                "import static java.lang.System.out;",
+                "import static java.lang.IO.println;",
+                "class A { void f(Exception e) {",
+                " IO.println(1);", " IO.print(2);", " Runnable r = IO::println;",
+                " out.println(3);", " println(4);", " e.printStackTrace(System.err);",
+                " System.out", ".println(5);", "} }"));
+        assertThat(validator.validate(context(root, enabled()))).hasSize(7);
+    }
+
+    @Test
+    void ownIoAndBareOutAreNotReported() throws Exception {
+        write(root, "src/main/java/A.java", String.join("\n",
+                "import com.example.IO;",
+                "class A { PrintStream out; void f(Exception e) {",
+                " IO.println(1); out.println(2); e.printStackTrace(new PrintWriter(w));",
+                "} }"));
+        assertThat(validator.validate(context(root, enabled()))).isEmpty();
+    }
 }
