@@ -79,10 +79,10 @@ class GithubStepSummaryWriterTest {
                             List.of(finding),
                             tempDir.resolve(module).toFile(),
                             tempDir.toFile());
-            List<Finding> fresh =
+            ReactorFindings.SummaryPart part =
                     ReactorFindings.markSummaryWritten(
                             root, all, GithubStepSummaryWriter.MAX_FINDINGS);
-            GithubStepSummaryWriter.append(summary, fresh, all);
+            GithubStepSummaryWriter.append(summary, part.listed(), part.newFindings(), all.size());
         }
         String text = Files.readString(summary);
         assertThat(text).contains("a/pom.xml:3").contains("b/pom.xml:3");
@@ -92,7 +92,7 @@ class GithubStepSummaryWriterTest {
                         root, 1, List.of(finding), tempDir.resolve("a").toFile(), tempDir.toFile());
         assertThat(
                 ReactorFindings.markSummaryWritten(
-                        root, again, GithubStepSummaryWriter.MAX_FINDINGS))
+                        root, again, GithubStepSummaryWriter.MAX_FINDINGS).listed())
                 .isEmpty();
     }
 
@@ -110,9 +110,36 @@ class GithubStepSummaryWriterTest {
                             "HM-1",
                             new FindingLocation("src/A.java", 3, 3)));
         }
-        GithubStepSummaryWriter.append(summary, all.subList(0, 100), all);
+        GithubStepSummaryWriter.append(summary, all.subList(0, 100), all, all.size());
         String text = Files.readString(summary);
         assertThat(text).contains("151 error(s), 0 warning(s)");
         assertThat(text).contains("And 51 more finding(s), see the build log.");
+    }
+
+    @Test
+    void countsOnlyNewFindingsOfEachModule() throws Exception {
+        Path summary = tempDir.resolve("summary.md");
+        Files.createFile(summary);
+        List<Finding> firstModule = List.of(
+                finding(Severity.ERROR, "e1"), finding(Severity.ERROR, "e2"), finding(Severity.ERROR, "e3"),
+                finding(Severity.WARNING, "w1"), finding(Severity.WARNING, "w2"),
+                finding(Severity.WARNING, "w3"));
+        List<Finding> secondModule = new java.util.ArrayList<>(firstModule);
+        secondModule.add(finding(Severity.ERROR, "e4"));
+        MavenProject project = new MavenProject();
+        ReactorFindings.SummaryPart first = ReactorFindings.markSummaryWritten(project, firstModule, 100);
+        GithubStepSummaryWriter.append(summary, first.listed(), first.newFindings(), firstModule.size());
+        ReactorFindings.SummaryPart second = ReactorFindings.markSummaryWritten(project, secondModule, 100);
+        GithubStepSummaryWriter.append(summary, second.listed(), second.newFindings(), secondModule.size());
+        String text = Files.readString(summary);
+        String[] parts = text.split("## HygieneMojo findings");
+        assertThat(parts).hasSize(3);
+        assertThat(parts[1]).contains("3 error(s), 3 warning(s)");
+        assertThat(parts[2]).contains("1 error(s), 0 warning(s)");
+        assertThat(text).doesNotContain("4 error(s)");
+    }
+
+    private static Finding finding(Severity severity, String message) {
+        return new Finding(severity, "Validator", message, "HM-1", new FindingLocation("src/A.java", 3, 3));
     }
 }
