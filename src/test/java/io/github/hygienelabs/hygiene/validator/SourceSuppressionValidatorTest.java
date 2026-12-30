@@ -107,7 +107,7 @@ class SourceSuppressionValidatorTest {
 
         cfg.setSuppressWarningsLimit(0);
         assertThat(validator.validate(context(root, cfg))).singleElement()
-                .satisfies(f -> assertThat(f.message()).contains("1 @SuppressWarnings annotation found (limit: 0)"));
+                .satisfies(f -> assertThat(f.message()).contains("1 warning suppression found (limit: 0)"));
     }
 
     @Test
@@ -127,7 +127,7 @@ class SourceSuppressionValidatorTest {
         cfg.setSuppressWarningsLimit(0);
 
         assertThat(validator.validate(context(root, cfg))).singleElement().satisfies(f -> {
-            assertThat(f.message()).contains("1 @SuppressWarnings annotation found (limit: 0)");
+            assertThat(f.message()).contains("1 warning suppression found (limit: 0)");
             assertThat(f.location()).isEqualTo(FindingLocation.at("src/main/java/shop/Order.java", 6));
         });
     }
@@ -151,7 +151,7 @@ class SourceSuppressionValidatorTest {
         cfg.setSuppressWarningsLimit(0);
 
         assertThat(validator.validate(context(root, cfg))).singleElement()
-                .satisfies(f -> assertThat(f.message()).contains("1 new @SuppressWarnings annotation found (limit: 0)"));
+                .satisfies(f -> assertThat(f.message()).contains("1 new warning suppression found (limit: 0)"));
     }
 
     @Test
@@ -220,5 +220,35 @@ class SourceSuppressionValidatorTest {
         HygieneConfiguration cfg = new HygieneConfiguration();
         cfg.setDisabledTestsLimit(0);
         assertThat(validator.validate(context(root, cfg))).isEmpty();
+    }
+
+    @Test
+    void kotlinImportsWithoutSemicolonsAreCounted() throws Exception {
+        write(root, "src/test/kotlin/A.kt", String.join("\n", "import org.junit.Ignore", "", "@Ignore", "class A {}") + "\n");
+        write(root, "src/test/kotlin/B.kt",
+                String.join("\n", "import org.testng.annotations.Test", "", "@Test(enabled = false)", "class B {}") + "\n");
+        write(root, "src/test/kotlin/C.kt", String.join("\n", "import org.junit.IgnoreOther", "", "@Ignore", "class C {}") + "\n");
+        HygieneConfiguration cfg = new HygieneConfiguration();
+        cfg.setDisabledTestsLimit(1);
+        assertThat(validator.validate(context(root, cfg))).satisfiesExactly(
+                f -> assertThat(f.message()).contains("2 @Disabled, @Ignore and @Test(enabled = false) annotations", "limit: 1"));
+    }
+
+    @Test
+    void fileSuppressIsCountedWithSingularMessage() throws Exception {
+        write(root, "src/main/kotlin/A.kt", String.join("\n", "@file:Suppress", "", "class A {}") + "\n");
+        HygieneConfiguration cfg = new HygieneConfiguration();
+        cfg.setSuppressWarningsLimit(0);
+        assertThat(validator.validate(context(root, cfg)))
+                .satisfiesExactly(f -> assertThat(f.message()).contains("1 warning suppression found", "limit: 0"));
+    }
+
+    @Test
+    void singleDisabledTestUsesSingularMessage() throws Exception {
+        write(root, "src/test/java/A.java", String.join("\n", "import org.junit.Ignore;", "", "@Ignore", "class A {}") + "\n");
+        HygieneConfiguration cfg = new HygieneConfiguration();
+        cfg.setDisabledTestsLimit(0);
+        assertThat(validator.validate(context(root, cfg)))
+                .satisfiesExactly(f -> assertThat(f.message()).contains("1 disabled test found", "limit: 0"));
     }
 }
