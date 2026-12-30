@@ -19,6 +19,15 @@ Which one wins depends on the plugin that reads it. The code may be compiled for
 </properties>
 ```
 
+`pom.xml`:
+
+```xml
+<properties>
+    <java.version>17</java.version>
+    <maven.compiler.release>21</maven.compiler.release>
+</properties>
+```
+
 ### Docker image with an older Java runtime
 
 `pom.xml`:
