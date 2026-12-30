@@ -43,15 +43,14 @@ public final class ReactorFindings {
                 .toList();
     }
 
+    /** One module's part of the job summary: the findings to list, and all new findings of the module. */
+    public record SummaryPart(List<Finding> listed, List<Finding> newFindings) {}
+
     /**
      * The findings of {@code all} that have not been appended to the job summary yet, up to
      * {@code limit} findings for the whole build. Marks them as written on the root module,
      * so each module appends only what is new.
      */
-    @SuppressWarnings("unchecked")
-    /** One module's part of the job summary: the findings to list, and all new findings of the module. */
-    public record SummaryPart(List<Finding> listed, List<Finding> newFindings) {}
-
     @SuppressWarnings("unchecked")
     public static SummaryPart markSummaryWritten(MavenProject root, List<Finding> all, int limit) {
         synchronized (root) {
