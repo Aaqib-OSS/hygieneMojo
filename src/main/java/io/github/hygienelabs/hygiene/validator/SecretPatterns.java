@@ -79,7 +79,7 @@ final class SecretPatterns {
     private static final List<String> PLACEHOLDERS = List.of(
             "${", "#{", "$(", "<your", "your-", "your_",
             "example", "placeholder", "changeme", "change_me",
-            "replace-me", "replace_me", "xxxxxxxx", "aaaaaaaa", "****", "password123"
+            "replace-me", "replace_me", "xxxxxxxx", "aaaaaaaa", "****", "password123", "<"
     );
 
     // ant's replace task calls the text it searches for a token
@@ -172,7 +172,7 @@ final class SecretPatterns {
                     Pattern.compile("(?i)(" + keys + ")['\"]\\s*:\\s*(['\"])([^'\"]*)\\2"),
                     Pattern.compile("(?![<`$])[^\\s'\"{}]{" + minLength + ",}"),
                     // the code in front of the literal in: String password = "x", or in go: password := "x"
-                    Pattern.compile("(?i)(" + keys + ")\\s*(:=|[:=])$"),
+                    Pattern.compile("(?i)[\"']*(" + keys + ")[\"']*\\s*(:=|[:=])$"),
                     // a call that takes a password as its argument: setPassword("x"), builder.password("x"),
                     // withPassword("x"), set_password("x") in python. not a constructor, new Password("x")
                     keys.startsWith(PASSWORD_KEYS)
