@@ -31,6 +31,9 @@ public final class JavaVersionConsistencyValidator implements HygieneValidator {
     // a tag such as 17-jre or 21-alpine starts with the version. alpine3.19 and ol8-java17 do not, and their numbers
     // are not the Java version.
     private static final Pattern JAVA_IN_TAG = Pattern.compile("(?:open-)?(?:jdk|jre)?-?(\\d{1,2})(?!\\d)");
+    // Red Hat images name the version in the image, as in ubi9/openjdk-17-runtime:1.20, where the tag is only the
+    // version of the image itself
+    private static final Pattern JAVA_IN_NAME = Pattern.compile("openjdk-(\\d{1,2})(?!\\d)");
     // a tag such as 17-jre or 21-alpine only means a Java version on an image that is a JDK or a JRE
     private static final Set<String> JAVA_IMAGE_MARKERS = Set.of(
             "jdk", "jre", "openjdk", "temurin", "corretto", "zulu", "liberica", "semeru", "graalvm");
@@ -164,16 +167,26 @@ public final class JavaVersionConsistencyValidator implements HygieneValidator {
         return lastImage == null ? null : javaImage(lastImage);
     }
 
-    // eclipse-temurin:17-jre, amazoncorretto:21-alpine and openjdk:11 name the version at the start of the tag. An
-    // image that is not a JDK, a tag without a version at its start, and a digest after @ are left alone.
+    // eclipse-temurin:17-jre, amazoncorretto:21-alpine and openjdk:11 name the version at the start of the tag, and
+    // ubi9/openjdk-17-runtime:1.20 names it in the image, so the tag is left alone there. An image that is not a JDK,
+    // a tag without a version at its start, and a digest after @ are left alone.
     private static DockerImage javaImage(String from) {
         String reference = from.split("@")[0];
+        // a colon before the last slash belongs to the registry, as in localhost:5000/openjdk-17-runtime
         int colon = reference.lastIndexOf(':');
-        if (colon < 0 || colon == reference.length() - 1) {
+        boolean hasTag = colon > reference.lastIndexOf('/');
+        if (hasTag && colon == reference.length() - 1) {
             return null;
         }
-        String image = reference.substring(0, colon).toLowerCase(Locale.ROOT);
+        String image = (hasTag ? reference.substring(0, colon) : reference).toLowerCase(Locale.ROOT);
         if (JAVA_IMAGE_MARKERS.stream().noneMatch(image::contains)) {
+            return null;
+        }
+        Matcher inName = JAVA_IN_NAME.matcher(image);
+        if (inName.find()) {
+            return new DockerImage(reference, Integer.parseInt(inName.group(1)));
+        }
+        if (!hasTag) {
             return null;
         }
         Matcher matcher = JAVA_IN_TAG.matcher(reference.substring(colon + 1));
