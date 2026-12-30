@@ -82,7 +82,7 @@ class GithubStepSummaryWriterTest {
             List<Finding> fresh =
                     ReactorFindings.markSummaryWritten(
                             root, all, GithubStepSummaryWriter.MAX_FINDINGS);
-            GithubStepSummaryWriter.append(summary, fresh, all.size());
+            GithubStepSummaryWriter.append(summary, fresh, all);
         }
         String text = Files.readString(summary);
         assertThat(text).contains("a/pom.xml:3").contains("b/pom.xml:3");
@@ -94,5 +94,25 @@ class GithubStepSummaryWriterTest {
                 ReactorFindings.markSummaryWritten(
                         root, again, GithubStepSummaryWriter.MAX_FINDINGS))
                 .isEmpty();
+    }
+
+    @Test
+    void countsAllFindingsWhenOnlyFirstHundredAreListed() throws Exception {
+        Path summary = tempDir.resolve("summary.md");
+        Files.createFile(summary);
+        java.util.List<Finding> all = new java.util.ArrayList<>();
+        for (int i = 0; i < 151; i++) {
+            all.add(
+                    new Finding(
+                            Severity.ERROR,
+                            "Validator",
+                            "message " + i,
+                            "HM-1",
+                            new FindingLocation("src/A.java", 3, 3)));
+        }
+        GithubStepSummaryWriter.append(summary, all.subList(0, 100), all);
+        String text = Files.readString(summary);
+        assertThat(text).contains("151 error(s), 0 warning(s)");
+        assertThat(text).contains("And 51 more finding(s), see the build log.");
     }
 }

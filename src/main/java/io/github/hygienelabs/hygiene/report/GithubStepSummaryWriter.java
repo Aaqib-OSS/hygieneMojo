@@ -18,28 +18,28 @@ public final class GithubStepSummaryWriter {
     private GithubStepSummaryWriter() {}
 
     public static void append(Path summaryFile, List<Finding> findings) throws IOException {
-        append(summaryFile, findings, findings.size());
+        append(summaryFile, findings, findings);
     }
 
     /**
      * Appends {@code findings}, which are the new findings of one module, noting how many of
      * the {@code total} findings of the whole build are beyond the limit.
      */
-    public static void append(Path summaryFile, List<Finding> findings, int total) throws IOException {
+    public static void append(Path summaryFile, List<Finding> findings, List<Finding> counted) throws IOException {
         List<Finding> fresh = findings;
         if (fresh.isEmpty()) {
             return;
         }
         StringBuilder out = new StringBuilder();
         out.append("\n## HygieneMojo findings\n\n");
-        long errors = fresh.stream().filter(f -> f.severity() == Severity.ERROR).count();
-        long warnings = fresh.stream().filter(f -> f.severity() == Severity.WARNING).count();
+        long errors = counted.stream().filter(f -> f.severity() == Severity.ERROR).count();
+        long warnings = counted.stream().filter(f -> f.severity() == Severity.WARNING).count();
         out.append(errors).append(" error(s), ").append(warnings).append(" warning(s).\n\n");
         out.append("| Severity | Rule | File | Message |\n| --- | --- | --- | --- |\n");
         fresh.stream().limit(MAX_FINDINGS).forEach(f -> out.append(row(f)));
-        if (total > MAX_FINDINGS) {
+        if (counted.size() > MAX_FINDINGS) {
             out.append("\nAnd ")
-                    .append(total - MAX_FINDINGS)
+                    .append(counted.size() - MAX_FINDINGS)
                     .append(" more finding(s), see the build log.\n");
         }
         Files.writeString(
