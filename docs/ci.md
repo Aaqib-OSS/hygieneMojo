@@ -110,6 +110,6 @@ Declare the plugin once in the parent POM. Repository-wide checks run once at th
 
 | Runs once at the root | Runs per module |
 |-----------------------|-----------------|
-| file existence, `.gitignore`, secrets, sensitive files, large files, merge conflicts, `System.out`, TODOs, hidden characters, AI agent files, commits, migrations, SBOM | SNAPSHOTs, version ranges, test scope, duplicate dependencies, plugin versions, Java version, licenses, vulnerabilities |
+| file existence, `.gitignore`, secrets, sensitive files, large files, merge conflicts, `System.out`, TODOs, hidden characters, look-alike letters, source suppressions and disabled tests, AI agent files, commits, secrets in commit history, migrations, README version, SBOM presence | SNAPSHOTs, version ranges, test scope, duplicate dependencies, plugin versions, Java version, licenses, vulnerabilities, SBOM contents, helpers already provided by a library |
 
 The root is the project Maven was started from. With `-pl` or `-rf` it is usually not part of the build, and a root pom that only lists the modules doesn't run the plugin either. The repository-wide checks don't run then, and the build logs a warning that says why.
