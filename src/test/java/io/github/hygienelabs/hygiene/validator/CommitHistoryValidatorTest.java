@@ -22,6 +22,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class CommitHistoryValidatorTest {
 
+    private static final String CERTIFICATE =
+            "-----BEGIN CERTIFICATE-----\nZmFrZQ==\n-----END CERTIFICATE-----\n";
+    private static final String PRIVATE_KEY =
+            "-----BEGIN PRIVATE KEY-----\nZmFrZQ==\n-----END PRIVATE KEY-----\n";
     private static final String SECRET = "db.password=hunter2hunter2\n";
 
     @TempDir
@@ -181,9 +185,53 @@ class CommitHistoryValidatorTest {
     @ParameterizedTest
     @ValueSource(strings = {"CERTIFICATE", "PUBLIC KEY", "RSA PUBLIC KEY"})
     void removedPublicPemBlockIsNotReported(String label) throws Exception {
-        commit("ca.pem", "-----BEGIN " + label + "-----\nZmFrZQ==\n-----END " + label + "-----\n");
+        commit("ca.pem", CERTIFICATE.replace("CERTIFICATE", label));
         TestGit.git(root, "rm", "-q", "ca.pem");
         commit("app.properties", "x=1");
         assertThat(run()).isEmpty();
+    }
+
+    @Test
+    void privateKeyReplacingCertificateAndThenDeletedIsReported() throws Exception {
+        commit("server.pem", CERTIFICATE);
+        commit("server.pem", PRIVATE_KEY);
+        TestGit.git(root, "rm", "-q", "server.pem");
+        commit("app.properties", "x=1");
+
+        assertThat(run()).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.ERROR);
+            assertThat(f.ruleId()).isEqualTo("HM-SEC-004");
+            assertThat(f.message()).contains("server.pem");
+            assertThat(f.location()).isNull();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"CERTIFICATE", "PUBLIC KEY", "RSA PUBLIC KEY"})
+    void privateKeyReplacedByPublicPemBlockIsReported(String label) throws Exception {
+        commit("server.pem", PRIVATE_KEY);
+        commit("server.pem", CERTIFICATE.replace("CERTIFICATE", label));
+
+        // The current file is public. The private key still appears in the history.
+        assertThat(new SensitiveFileValidator().validate(context(root))).isEmpty();
+        assertThat(run()).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.ERROR);
+            assertThat(f.ruleId()).isEqualTo("HM-SEC-004");
+            assertThat(f.message()).contains("server.pem");
+        });
+    }
+
+    @Test
+    void privateKeyBetweenCertificatesIsReported() throws Exception {
+        commit("server.pem", CERTIFICATE);
+        commit("server.pem", PRIVATE_KEY);
+        commit("server.pem", CERTIFICATE);
+
+        assertThat(new SensitiveFileValidator().validate(context(root))).isEmpty();
+        assertThat(run()).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.ERROR);
+            assertThat(f.ruleId()).isEqualTo("HM-SEC-004");
+            assertThat(f.message()).contains("server.pem");
+        });
     }
 }
