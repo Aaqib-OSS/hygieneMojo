@@ -19,6 +19,8 @@ Which one wins depends on the plugin that reads it. The code may be compiled for
 </properties>
 ```
 
+### `java.version` and `maven.compiler.release` differ
+
 `pom.xml`:
 
 ```xml
