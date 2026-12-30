@@ -463,10 +463,10 @@ public class HygieneMojo extends AbstractMojo {
             synchronized (root) {
                 List<Finding> all = ReactorFindings.add(root, session.getProjects().indexOf(project), findings,
                         project.getBasedir(), sourceRoot());
-                List<Finding> fresh = ReactorFindings.markSummaryWritten(
+                ReactorFindings.SummaryPart part = ReactorFindings.markSummaryWritten(
                         root, all, GithubStepSummaryWriter.MAX_FINDINGS);
-                if (!fresh.isEmpty()) {
-                    GithubStepSummaryWriter.append(Path.of(summary), fresh, all.size());
+                if (!part.listed().isEmpty()) {
+                    GithubStepSummaryWriter.append(Path.of(summary), part.listed(), part.newFindings(), all.size());
                 }
             }
         } catch (IOException e) {
