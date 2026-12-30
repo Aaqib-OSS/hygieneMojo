@@ -25,7 +25,7 @@ public final class HiddenCharacterValidator implements HygieneValidator {
             ".proto");
     // files without an extension that run as code; a Jenkinsfile runs with the rights of the CI server
     private static final Set<String> CODE_NAMES =
-            Set.of("Jenkinsfile", "Makefile", "makefile", "GNUmakefile", "mvnw", "gradlew", "Containerfile", "CODEOWNERS");
+            Set.of("Jenkinsfile", "Makefile", "makefile", "GNUmakefile", "mvnw", "gradlew", "CODEOWNERS");
     private static final Set<String> TEXT_EXTENSIONS = Set.of(
             ".xml", ".json", ".properties", ".toml", ".md", ".mdc", ".txt", ".html", ".adoc");
 
@@ -54,20 +54,21 @@ public final class HiddenCharacterValidator implements HygieneValidator {
             String name = ValidatorFileUtils.fileName(path);
             checkNames(path, reported, findings);
             boolean strict = ValidatorFileUtils.hasExtension(name, CODE_EXTENSIONS) || name.equals("pom.xml")
-                    || name.startsWith("Dockerfile") || CODE_NAMES.contains(name) || isHook(path) || isEnvFile(name)
+                    || name.startsWith("Dockerfile") || name.startsWith("Containerfile")
+                    || CODE_NAMES.contains(name) || isHook(path) || isEnvFile(name)
                     || AgentFiles.isInstruction(path) || AgentFiles.isMcpConfig(path);
             if (strict || ValidatorFileUtils.hasExtension(name, text)) scanFile(context, path, strict, findings);
         }
         return List.copyOf(findings);
     }
 
-    // a shell or docker compose reads .env files as commands and settings
     // git hooks have no ending, and they run on the computer of every developer
     private static boolean isHook(String path) {
         String normalized = "/" + path.replace("\\", "/");
         return normalized.contains("/.husky/") || normalized.contains("/.githooks/");
     }
 
+    // a shell or docker compose reads .env files as commands and settings
     private static boolean isEnvFile(String name) {
         return name.equals(".env") || name.startsWith(".env.");
     }
