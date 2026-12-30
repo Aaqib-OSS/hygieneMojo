@@ -28,12 +28,13 @@ public final class SensitiveFileValidator implements HygieneValidator {
             "application-local.properties", "application-local.yml", "application-local.yaml",
             "secrets.yml", "secrets.yaml", "secrets.json",
             "credentials.json", "serviceaccount.json", "service-account.json",
-            "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519",
-            ".netrc", "_netrc", ".pypirc", ".git-credentials", ".pgpass", ".htpasswd", "kubeconfig"
+            "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ed25519_sk", "id_ecdsa_sk",
+            ".netrc", "_netrc", ".pypirc", ".git-credentials", ".pgpass", ".htpasswd", "kubeconfig", "secring.gpg", ".dockercfg",
+            ".dockerconfigjson", "settings-security.xml"
     );
 
     private static final Set<String> DEFAULT_SENSITIVE_EXTENSIONS = Set.of(
-            ".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".cer", ".der",
+            ".pem", ".key", ".p12", ".pfx", ".jks", ".jceks", ".bks", ".bcfks", ".keystore", ".cer", ".der",
             // Apple and PuTTY private keys, and the KeePass password database
             ".p8", ".ppk", ".kdbx",
             // terraform keeps every resource attribute in there, passwords included,
@@ -95,7 +96,7 @@ public final class SensitiveFileValidator implements HygieneValidator {
             } else if (git.isPresent() ? git.get().untracked().contains(path)
                     : !gitignore.isIgnored(path)) {
                 findings.add(finding(path, "Sensitive file present and not excluded by .gitignore: " + path
-                        + " — add '" + name + "' to .gitignore."));
+                        + " — add '" + (isSensitivePath(path) ? path : name) + "' to .gitignore."));
             }
         }
         return List.copyOf(findings);
@@ -118,7 +119,7 @@ public final class SensitiveFileValidator implements HygieneValidator {
                 // tls tests need certificates and keys, they protect nothing
                 if (ValidatorFileUtils.isTestSourceDirectory(projectRoot, entry)) continue;
                 scanDirectory(projectRoot, entry, filenames, extensions, userExtensions, candidates, context);
-            } else if (isReportable(entry, filenames, extensions, userExtensions)) {
+            } else if (isReportable(entry, ValidatorFileUtils.relativePath(projectRoot, entry), filenames, extensions, userExtensions)) {
                 candidates.add(ValidatorFileUtils.relativePath(projectRoot, entry));
             }
         }
@@ -129,10 +130,10 @@ public final class SensitiveFileValidator implements HygieneValidator {
      * {@code additionalSensitiveFilenames} is always reported, whatever the file holds. Any other file with a
      * certificate extension is skipped when it holds only public certificates.
      */
-    private static boolean isReportable(File entry,
+    private static boolean isReportable(File entry, String relativePath,
                                         Set<String> filenames, Set<String> extensions,
                                         List<String> userExtensions) {
-        if (!isSensitive(entry.getName(), filenames, extensions)) {
+        if (!isSensitive(entry.getName(), filenames, extensions) && !isSensitivePath(relativePath)) {
             return false;
         }
         if (filenames.contains(entry.getName().toLowerCase(Locale.ROOT))) {
@@ -150,7 +151,18 @@ public final class SensitiveFileValidator implements HygieneValidator {
                 DEFAULT_SENSITIVE_FILENAMES, lower(cfg.getAdditionalSensitiveFilenames()));
         Set<String> sensitiveExtensions = HygieneConfiguration.merge(
                 DEFAULT_SENSITIVE_EXTENSIONS, lower(cfg.getAdditionalSensitiveExtensions()));
-        return isSensitive(ValidatorFileUtils.fileName(path), sensitiveFilenames, sensitiveExtensions);
+        return isSensitivePath(path)
+                || isSensitive(ValidatorFileUtils.fileName(path), sensitiveFilenames, sensitiveExtensions);
+    }
+
+    private static boolean isSensitivePath(String path) {
+        String normalized = path.replace('\\', '/').toLowerCase(Locale.ROOT);
+        return normalized.equals(".docker/config.json")
+                || normalized.endsWith("/.docker/config.json")
+                || normalized.equals(".kube/config")
+                || normalized.endsWith("/.kube/config")
+                || normalized.equals(".aws/credentials")
+                || normalized.endsWith("/.aws/credentials");
     }
 
     private static boolean isSensitive(String fileName,
