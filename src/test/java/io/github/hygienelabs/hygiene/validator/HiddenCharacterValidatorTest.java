@@ -49,7 +49,11 @@ class HiddenCharacterValidatorTest {
     @CsvSource({"messages_ar.properties, WARNING", "README.md, WARNING", "AGENTS.md, ERROR", "pom.xml, ERROR",
             ".cursor/rules/java.mdc, ERROR", ".github/copilot-instructions.md, ERROR", ".mcp.json, ERROR",
             ".github/workflows/ci.yml, ERROR", "Dockerfile, ERROR", "Jenkinsfile, ERROR", "Makefile, ERROR",
-            "src/App.vue, ERROR", "src/style.css, ERROR", ".env, ERROR", ".env.dev, ERROR"})
+            "src/App.vue, ERROR", "src/style.css, ERROR", ".env, ERROR", ".env.dev, ERROR", "mvnw, ERROR", "gradlew, ERROR",
+            ".husky/pre-commit, ERROR", ".githooks/pre-push, ERROR", "Containerfile, ERROR", "Containerfile.dev, ERROR",
+            "CODEOWNERS, ERROR", "src/app.rb, ERROR",
+            "src/app.php, ERROR", "src/app.rs, ERROR", "src/app.c, ERROR", "src/App.cs, ERROR", "src/app.mjs, ERROR",
+            "src/app.proto, ERROR"})
     void directionOverrideCanBelongToTextButNotToInstructions(String file, Severity expected) throws Exception {
         write(root, file, "text " + OVERRIDE + "\n");
 
