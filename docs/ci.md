@@ -32,6 +32,59 @@ steps:
 
 File paths in the SARIF report are relative to the directory Maven was started from, so run Maven from the repository root. In a multi-module build, the SARIF file there has the findings of all modules, so it is the only one you need to upload.
 
+## JSON report format
+
+Use `hygiene-report.json` when reading the results from a script or dashboard. For example, a run on a sample project could write:
+
+```json
+{
+  "project": "com.example:demo:1.0.0",
+  "timestamp": "2026-12-17T10:00:00Z",
+  "passed": false,
+  "summary": {
+    "errors": 1,
+    "warnings": 1,
+    "infos": 0
+  },
+  "findings": [
+    {
+      "severity": "ERROR",
+      "validator": "SnapshotDependencyValidator",
+      "ruleId": "HM-DEP-001",
+      "message": "SNAPSHOT dependency detected: com.example:lib:1.0.0-SNAPSHOT — SNAPSHOT versions produce non-reproducible builds.",
+      "location": {"file": "pom.xml", "startLine": 12, "endLine": 12}
+    },
+    {
+      "severity": "WARNING",
+      "validator": "FileExistenceValidator",
+      "ruleId": "HM-GOV-002",
+      "message": "LICENSE not found. Expected one of: [LICENSE, LICENSE.txt, LICENSE.md, COPYING]"
+    }
+  ]
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `project` | Maven coordinates in the form `groupId:artifactId:version` |
+| `timestamp` | Time the report was made, as an ISO-8601 timestamp in UTC |
+| `passed` | `true` when there are no errors and, if `failOnWarning` is enabled, no warnings. This is the report result, not necessarily the exit status of Maven (for example, `failOnError=false` lets the build continue). |
+| `summary` | Object containing counts of findings by severity |
+| `summary.errors` | Number of `ERROR` findings |
+| `summary.warnings` | Number of `WARNING` findings |
+| `summary.infos` | Number of `INFO` findings |
+| `findings` | Array of findings; empty when nothing is found |
+| `findings[].severity` | `ERROR`, `WARNING` or `INFO` |
+| `findings[].validator` | Name of the validator that produced the finding |
+| `findings[].ruleId` | Rule ID (for example `HM-DEP-001`), or `null` when none is assigned |
+| `findings[].message` | Description of the finding |
+| `findings[].location` | Optional object describing where the finding occurs |
+| `findings[].location.file` | File path relative to the module, with forward slashes |
+| `findings[].location.startLine` | First affected line, starting at 1 (optional) |
+| `findings[].location.endLine` | Last affected line, inclusive (optional) |
+
+A finding with no associated file has no `location` field, as in the second example. A finding about a whole file has `location.file` but neither `startLine` nor `endLine`.
+
 ## GitHub Action
 
 The action runs the checks without a change in your `pom.xml`. It is in 0.9.0 and newer:
