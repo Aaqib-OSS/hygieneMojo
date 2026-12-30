@@ -65,6 +65,20 @@ class ReadmeVersionValidatorTest {
     }
 
     @Test
+    void artifactIdPrefixedTagCountsAsRelease() throws Exception {
+        // maven-release-plugin's default tag format is artifactId-version
+        assertThat(check("com.example:demo:0.7.3", "demo-0.8.0")).singleElement()
+                .satisfies(f -> assertThat(f.message()).contains("newest release is 0.8.0"));
+    }
+
+    @Test
+    void anotherProjectsPrefixedTagIsIgnored() throws Exception {
+        assertThat(check("com.example:demo:0.7.3", "other-9.0.0")).isEmpty();
+        assertThat(check("com.example:demo:0.7.3", "other-9.0.0", "demo-0.8.0")).singleElement()
+                .satisfies(f -> assertThat(f.message()).contains("newest release is 0.8.0"));
+    }
+
+    @Test
     void oldVersionInPluginBlockIsReported() throws Exception {
         assertThat(check("""
                 <plugin>
