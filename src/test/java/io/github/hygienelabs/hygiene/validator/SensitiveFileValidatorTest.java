@@ -323,4 +323,12 @@ class SensitiveFileValidatorTest {
         write(root, "credentials", "x");
         assertThat(validator.validate(context(root))).isEmpty();
     }
+
+    @Test
+    void credentialPathAdviceNamesThePathNotJustTheFileName() throws Exception {
+        write(root, ".kube/config", "x");
+        var findings = validator.validate(context(root));
+        assertThat(findings).hasSize(1);
+        assertThat(findings.get(0).message()).contains("add '.kube/config' to .gitignore");
+    }
 }

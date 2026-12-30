@@ -96,7 +96,7 @@ public final class SensitiveFileValidator implements HygieneValidator {
             } else if (git.isPresent() ? git.get().untracked().contains(path)
                     : !gitignore.isIgnored(path)) {
                 findings.add(finding(path, "Sensitive file present and not excluded by .gitignore: " + path
-                        + " — add '" + name + "' to .gitignore."));
+                        + " — add '" + (isSensitivePath(path) ? path : name) + "' to .gitignore."));
             }
         }
         return List.copyOf(findings);
@@ -119,7 +119,7 @@ public final class SensitiveFileValidator implements HygieneValidator {
                 // tls tests need certificates and keys, they protect nothing
                 if (ValidatorFileUtils.isTestSourceDirectory(projectRoot, entry)) continue;
                 scanDirectory(projectRoot, entry, filenames, extensions, userExtensions, candidates, context);
-            } else if (isReportable(entry, filenames, extensions, userExtensions)) {
+            } else if (isReportable(entry, ValidatorFileUtils.relativePath(projectRoot, entry), filenames, extensions, userExtensions)) {
                 candidates.add(ValidatorFileUtils.relativePath(projectRoot, entry));
             }
         }
@@ -130,10 +130,10 @@ public final class SensitiveFileValidator implements HygieneValidator {
      * {@code additionalSensitiveFilenames} is always reported, whatever the file holds. Any other file with a
      * certificate extension is skipped when it holds only public certificates.
      */
-    private static boolean isReportable(File entry,
+    private static boolean isReportable(File entry, String relativePath,
                                         Set<String> filenames, Set<String> extensions,
                                         List<String> userExtensions) {
-        if (!isSensitive(entry.getName(), filenames, extensions) && !isSensitivePath(entry.getPath())) {
+        if (!isSensitive(entry.getName(), filenames, extensions) && !isSensitivePath(relativePath)) {
             return false;
         }
         if (filenames.contains(entry.getName().toLowerCase(Locale.ROOT))) {
