@@ -54,12 +54,19 @@ public final class GithubStepSummaryWriter {
         return "| "
                 + escape(finding.severity().name())
                 + " | "
-                + escape(finding.ruleId())
+                + ruleCell(finding.ruleId())
                 + " | "
                 + escape(file)
                 + " | "
                 + escape(finding.message())
                 + " |\n";
+    }
+
+    private static String ruleCell(String ruleId) {
+        if (ruleId != null && SarifReportWriter.isBuiltInRule(ruleId)) {
+            return "[" + escape(ruleId) + "](" + SarifReportWriter.RULE_PAGES + ruleId + ".md)";
+        }
+        return escape(ruleId);
     }
 
     private static String escape(String value) {

@@ -36,6 +36,29 @@ class GithubStepSummaryWriterTest {
     }
 
     @Test
+    void builtInRuleLinksToItsPageAndCustomRuleStaysPlain() throws Exception {
+        Path summary = tempDir.resolve("summary.md");
+        Files.writeString(summary, "existing\n");
+        Finding builtIn =
+                new Finding(
+                        Severity.WARNING,
+                        "Validator", "message", "HM-SRC-007",
+                        new FindingLocation("src/A.java", 3, 3));
+        Finding custom =
+                new Finding(
+                        Severity.WARNING,
+                        "Validator", "message", "MY|RULE",
+                        new FindingLocation("src/A.java", 3, 3));
+        GithubStepSummaryWriter.append(summary, List.of(builtIn, custom));
+        String text = Files.readString(summary);
+        assertThat(text)
+                .contains(
+                        "| WARNING | [HM-SRC-007](https://github.com/HygieneLabs/hygieneMojo"
+                                + "/blob/main/docs/rules/HM-SRC-007.md) | src/A.java:3 | message |");
+        assertThat(text).contains("| WARNING | MY\\|RULE | src/A.java:3 | message |");
+    }
+
+    @Test
     void sameFindingInTwoModulesIsAppendedForBoth() throws Exception {
         Path summary = tempDir.resolve("summary.md");
         Files.writeString(summary, "existing\n");
