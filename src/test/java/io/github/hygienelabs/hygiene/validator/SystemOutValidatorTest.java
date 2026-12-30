@@ -150,7 +150,7 @@ class SystemOutValidatorTest {
                 " IO.println(1);", " IO.print(2);", " Runnable r = IO::println;",
                 " out.println(3);", " println(4);", " e.printStackTrace(System.err);",
                 " System.out", ".println(5);", "} }"));
-        assertThat(validator.validate(context(root, enabled()))).hasSize(7);
+        assertThat(validator.validate(context(root, enabled()))).hasSize(8);
     }
 
     @Test
@@ -161,5 +161,34 @@ class SystemOutValidatorTest {
                 " IO.println(1); out.println(2); e.printStackTrace(new PrintWriter(w));",
                 "} }"));
         assertThat(validator.validate(context(root, enabled()))).isEmpty();
+    }
+
+    @Test
+    void ownIoInSamePackageIsNotReported() throws Exception {
+        write(root, "src/main/java/app/IO.java", "package app; public class IO { static void println(int i) {} }");
+        write(root, "src/main/java/app/A.java", "package app; class A { void f() { IO.println(1); } }");
+        assertThat(validator.validate(context(root, enabled()))).isEmpty();
+    }
+
+    @Test
+    void ownIoDeclaredInSameFileIsNotReported() throws Exception {
+        write(root, "src/main/java/app/A.java", String.join("\n",
+                "package app;", "class IO { static void println(int i) {} }",
+                "class A { void f() { IO.println(1); } }"));
+        assertThat(validator.validate(context(root, enabled()))).isEmpty();
+    }
+
+    @Test
+    void fullyQualifiedOtherIoIsNotReported() throws Exception {
+        write(root, "src/main/java/app/A.java",
+                "package app; class A { void f() { com.acme.IO.println(1); } }");
+        assertThat(validator.validate(context(root, enabled()))).isEmpty();
+    }
+
+    @Test
+    void fullyQualifiedJavaLangIoIsReported() throws Exception {
+        write(root, "src/main/java/app/A.java",
+                "package app; class A { void f() { java.lang.IO.println(1); } }");
+        assertThat(validator.validate(context(root, enabled()))).hasSize(1);
     }
 }

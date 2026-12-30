@@ -23,7 +23,10 @@ public class SystemOutValidator implements HygieneValidator {
                     + "|\\.\\s*printStackTrace\\s*\\(\\s*(?:System\\s*\\.\\s*(?:out|err)\\s*)?\\)");
 
     private static final Pattern IO_CALL = Pattern.compile(
-            "\\bIO\\s*(?:\\.\\s*(?:print|println)\\s*\\(|::\\s*(?:print|println)\\b)");
+            "(?<![\\w.])IO\\s*(?:\\.\\s*(?:print|println)\\s*\\(|::\\s*(?:print|println)\\b)");
+    private static final Pattern JAVA_LANG_IO_CALL = Pattern.compile(
+            "\\bjava\\s*\\.\\s*lang\\s*\\.\\s*IO\\s*\\.\\s*(?:print|println)\\b");
+
     private static final Pattern OUT_CALL = Pattern.compile(
             "(?<![\\w.])out\\s*(?:\\.\\s*(?:print|println|printf|format|append|write)\\s*\\("
                     + "|::\\s*(?:print|println|printf|format|append|write)\\b)");
@@ -64,7 +67,8 @@ public class SystemOutValidator implements HygieneValidator {
 
     private void scanFile(File projectRoot, File file, List<Finding> findings) {
         List<String> lines = ValidatorFileUtils.readLinesSilently(file);
-        List<Pattern> patterns = patternsFor(String.join("\n", lines));
+        boolean siblingIo = file.getParentFile() != null && new File(file.getParentFile(), "IO.java").isFile();
+        List<Pattern> patterns = patternsFor(String.join("\n", lines), siblingIo);
         State state = State.CODE;
 
         for (int i = 0; i < lines.size(); i++) {
@@ -89,18 +93,22 @@ public class SystemOutValidator implements HygieneValidator {
         }
     }
 
-    private static List<Pattern> patternsFor(String source) {
+    private static List<Pattern> patternsFor(String source, boolean siblingIo) {
         List<Pattern> patterns = new ArrayList<>();
         patterns.add(CONSOLE_CALL);
         boolean otherIo = Pattern.compile(
                 "(?m)^\\s*import\\s+(?:static\\s+)?(?!java\\.lang\\.IO(?:\\.|;))"
                         + "[\\w.]+\\.IO(?:\\.[\\w*]+)?\\s*;")
                 .matcher(source).find();
-        if (!otherIo) patterns.add(IO_CALL);
+        boolean ownIo = siblingIo || Pattern.compile("\\b(?:class|interface|enum|record)\\s+IO\\b").matcher(source).find();
+        boolean javaLangIo = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?java\\.lang\\.IO(?:\\.|\\s|;)").matcher(source).find();
+        boolean reportIo = javaLangIo || (!otherIo && !ownIo);
+        if (reportIo) patterns.add(IO_CALL);
+        patterns.add(JAVA_LANG_IO_CALL);
         if (staticImport(source, "System", "out")) patterns.add(OUT_CALL);
         if (staticImport(source, "System", "err")) patterns.add(ERR_CALL);
-        if (!otherIo && staticImport(source, "IO", "println")) patterns.add(PRINTLN_CALL);
-        if (!otherIo && staticImport(source, "IO", "print")) patterns.add(PRINT_CALL);
+        if (reportIo && staticImport(source, "IO", "println")) patterns.add(PRINTLN_CALL);
+        if (reportIo && staticImport(source, "IO", "print")) patterns.add(PRINT_CALL);
         return patterns;
     }
 
