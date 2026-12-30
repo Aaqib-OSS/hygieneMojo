@@ -23,6 +23,8 @@ final class MavenCommands {
     private static final Pattern NAME = Pattern.compile("[\\w.-]*\\w[\\w.-]*");
     private static final Pattern MODULE = Pattern.compile("\\.|(?:[\\w.-]*:)?[\\w./\\\\-]*\\w[\\w./\\\\-]*");
     private static final Pattern CLASS = Pattern.compile("(?:[A-Za-z_]\\w*\\.)*[A-Za-z_]\\w*");
+    // ClassName, MyTest or YourTestClass stand for the name of any test
+    private static final Pattern EXAMPLE = Pattern.compile("(?:.*\\.)?(?:My|Your|Some)?(?:Tests?|IT|Class|Name)+");
 
     private MavenCommands() {}
 
@@ -135,10 +137,10 @@ final class MavenCommands {
                 names(Kind.MODULE, attached(word, 3), line, found);
             } else if (word.startsWith("-P")) {
                 names(Kind.PROFILE, attached(word, 2), line, found);
-            } else if (word.startsWith("-Dtest=")) {
-                test(word.substring(7), line, found);
-            } else if (word.equals("-D") && next.startsWith("test=")) {
-                test(next.substring(5), line, found);
+            } else if (word.startsWith("-Dtest=") || word.startsWith("-Dit.test=")) {
+                test(word.substring(word.indexOf('=') + 1), line, found);
+            } else if (word.equals("-D") && (next.startsWith("test=") || next.startsWith("it.test="))) {
+                test(next.substring(next.indexOf('=') + 1), line, found);
                 i++;
             }
         }
@@ -170,6 +172,7 @@ final class MavenCommands {
         int method = value.indexOf('#');
         String name = method < 0 ? value : value.substring(0, method);
         if (name.endsWith(".java")) name = name.substring(0, name.length() - 5);
-        if (!value.contains(",") && CLASS.matcher(name).matches()) uses.add(new Use(Kind.TEST, name, line));
+        if (value.contains(",") || !CLASS.matcher(name).matches() || EXAMPLE.matcher(name).matches()) return;
+        uses.add(new Use(Kind.TEST, name, line));
     }
 }

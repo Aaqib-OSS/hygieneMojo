@@ -2,7 +2,7 @@
 
 **Severity:** INFO / WARNING · **Default:** on · **Validator:** `AgentCommandsValidator`
 
-An instruction file for AI agents, such as `AGENTS.md` or `CLAUDE.md`, has a `mvn` or `mvnw` command that names a profile (`-P`), a module (`-pl`) or a test class (`-Dtest=`) that the project doesn't have. A module is a WARNING, a profile and a test class are an INFO.
+An instruction file for AI agents, such as `AGENTS.md` or `CLAUDE.md`, has a `mvn` or `mvnw` command that names a profile (`-P`), a module (`-pl`) or a test class (`-Dtest=`, `-Dit.test=`) that the project doesn't have. A module is a WARNING, a profile and a test class are an INFO.
 
 Only code blocks and inline code are read.
 
@@ -58,7 +58,7 @@ Run `./mvnw verify -P integration-tests`, or `mvn package -pl <module>`.
 
 - Placeholders and variables such as `<module>` or `${name}`, and optional names such as `-P?ci`.
 - Commands with `-f`, and commands after `cd`.
-- Lists, patterns and exclusions after `-Dtest=`.
+- Lists, patterns and exclusions after `-Dtest=` and `-Dit.test=`, and names that are only an example, such as `ClassName` or `MyTest`.
 - Profiles, when a parent pom isn't available. Profiles in `settings.xml` are not known, because it is different on every machine.
 
 ## How to fix it

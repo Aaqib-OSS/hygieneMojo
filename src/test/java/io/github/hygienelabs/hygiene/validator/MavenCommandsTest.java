@@ -29,6 +29,10 @@ class MavenCommandsTest {
             "`mvn test -pl=com.example:core -ff`;   MODULE com.example:core 1",
             "`mvn test \"-Dtest=FooTest#a+b\"`;     TEST FooTest 1",
             "`mvn test -D test=a.b.FooTest`;        TEST a.b.FooTest 1",
+            "`mvn verify -Dit.test=FooIT#a`;        TEST FooIT 1",
+            "`mvn verify -D it.test=FooIT`;         TEST FooIT 1",
+            "`mvn test -Dtest=MyOrderTest`;         TEST MyOrderTest 1",
+            "`mvn test -Dtest=ClassNamesTest`;      TEST ClassNamesTest 1",
             "``mvn -Pit verify``;                   PROFILE it 1",
     })
     void readsNames(String line, String expected) {
@@ -45,6 +49,15 @@ class MavenCommandsTest {
     })
     void skipsWhatIsUnclear(String line) {
         assertThat(names(line)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "ClassName", "ClassName#methodName", "TestClass", "TestClassName", "TestName", "MyTest", "YourTest",
+            "MyTestClass", "SomeClassTest", "com.example.MyTest", "MyIT"
+    })
+    void skipsNamesThatAreOnlyAnExample(String name) {
+        assertThat(names("`mvn test -Dtest=" + name + "`", "`mvn verify -Dit.test=" + name + "`")).isEmpty();
     }
 
     @Test
