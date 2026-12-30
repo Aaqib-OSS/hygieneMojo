@@ -19,6 +19,22 @@ Which one wins depends on the plugin that reads it. The code may be compiled for
 </properties>
 ```
 
+### Docker image with an older Java runtime
+
+`pom.xml`:
+
+```xml
+<properties>
+    <maven.compiler.release>21</maven.compiler.release>
+</properties>
+```
+
+`Dockerfile`:
+
+```dockerfile
+FROM eclipse-temurin:17-jre
+```
+
 ## Not reported
 
 `pom.xml`:
@@ -27,6 +43,22 @@ Which one wins depends on the plugin that reads it. The code may be compiled for
 <properties>
     <maven.compiler.release>21</maven.compiler.release>
 </properties>
+```
+
+### Docker image with a matching Java runtime
+
+`pom.xml`:
+
+```xml
+<properties>
+    <maven.compiler.release>21</maven.compiler.release>
+</properties>
+```
+
+`Dockerfile`:
+
+```dockerfile
+FROM eclipse-temurin:21-jre
 ```
 
 ## How to fix it
