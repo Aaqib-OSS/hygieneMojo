@@ -60,7 +60,7 @@ class SourceSuppressionValidatorTest {
                 f -> {
                     assertThat(f.ruleId()).isEqualTo("HM-SRC-005");
                     assertThat(f.severity()).isEqualTo(Severity.WARNING);
-                    assertThat(f.message()).contains("2 @SuppressWarnings annotations", "limit: 1");
+                    assertThat(f.message()).contains("2 @SuppressWarnings and @Suppress (Kotlin) annotations", "limit: 1");
                     assertThat(f.location()).isEqualTo(FindingLocation.at("src/main/java/shop/Order.java", 2));
                 },
                 f -> {
@@ -72,7 +72,7 @@ class SourceSuppressionValidatorTest {
                 f -> {
                     assertThat(f.ruleId()).isEqualTo("HM-SRC-005");
                     assertThat(f.severity()).isEqualTo(Severity.WARNING);
-                    assertThat(f.message()).contains("2 @Disabled annotations", "limit: 1");
+                    assertThat(f.message()).contains("2 @Disabled, @Ignore and @Test(enabled = false) annotations", "limit: 1");
                     assertThat(f.location()).isEqualTo(FindingLocation.at("src/test/java/shop/OrderTest.java", 3));
                 });
     }
@@ -172,5 +172,53 @@ class SourceSuppressionValidatorTest {
             assertThat(f.ruleId()).isEqualTo("HM-SRC-005");
             assertThat(f.message()).contains("4 NOSONAR comment markers", "limit: 1");
         });
+    }
+
+    @Test
+    void countsJUnit4TestNGAndKotlinSuppressions() throws Exception {
+        write(root, "src/test/java/shop/JUnit4Test.java", String.join("\n",
+                "package shop;",
+                "import org.junit.Ignore;",
+                "class JUnit4Test {",
+                "    @Ignore void oldCase() {}",
+                "    @org.junit.Ignore void olderCase() {}",
+                "    // @Ignore in a comment must not count",
+                "    String text = \"@Ignore in a string must not count\";",
+                "}") + "\n");
+        write(root, "src/test/java/shop/TestNgTest.java", String.join("\n",
+                "package shop;",
+                "import org.testng.annotations.Test;",
+                "class TestNgTest {",
+                "    @Test(enabled = false) void oldCase() {}",
+                "    @org.testng.annotations.Test(enabled=false) void olderCase() {}",
+                "}") + "\n");
+        write(root, "src/main/kotlin/shop/Order.kt", String.join("\n",
+                "package shop",
+                "@Suppress(\"UNCHECKED_CAST\")",
+                "class Order",
+                "@Suppress(\"DEPRECATION\")",
+                "class LegacyOrder") + "\n");
+        HygieneConfiguration cfg = new HygieneConfiguration();
+        cfg.setSuppressWarningsLimit(1);
+        cfg.setDisabledTestsLimit(3);
+        assertThat(validator.validate(context(root, cfg)))
+                .extracting(f -> f.message())
+                .anySatisfy(m -> assertThat(m).contains("2 @SuppressWarnings and @Suppress (Kotlin) annotations", "limit: 1"))
+                .anySatisfy(m -> assertThat(m).contains("4 @Disabled, @Ignore and @Test(enabled = false) annotations", "limit: 3"));
+    }
+
+    @Test
+    void doesNotCountIgnoreOrTestNgWithoutTheirImports() throws Exception {
+        write(root, "src/test/java/shop/OtherTest.java", String.join("\n",
+                "package shop;",
+                "import com.example.Ignore;",
+                "import com.example.Test;",
+                "class OtherTest {",
+                "    @Ignore void oldCase() {}",
+                "    @Test(enabled = false) void olderCase() {}",
+                "}") + "\n");
+        HygieneConfiguration cfg = new HygieneConfiguration();
+        cfg.setDisabledTestsLimit(0);
+        assertThat(validator.validate(context(root, cfg))).isEmpty();
     }
 }

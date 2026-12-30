@@ -26,6 +26,20 @@ public final class SourceSuppressionValidator implements HygieneValidator {
             Pattern.compile("@\\s*(?:[\\w$]+\\s*\\.\\s*)*SuppressWarnings\\b");
     private static final Pattern DISABLED =
             Pattern.compile("@\\s*(?:[\\w$]+\\s*\\.\\s*)*Disabled\\b");
+    private static final Pattern KOTLIN_SUPPRESS =
+            Pattern.compile("@\\s*(?:[\\w$]+\\s*\\.\\s*)*Suppress\\b");
+    private static final Pattern JUNIT_IGNORE = Pattern.compile("@\\s*Ignore\\b");
+    private static final Pattern JUNIT_IGNORE_FQ =
+            Pattern.compile("@\\s*org\\s*\\.\\s*junit\\s*\\.\\s*Ignore\\b");
+    private static final Pattern JUNIT_IGNORE_IMPORT =
+            Pattern.compile("import\\s+(?:static\\s+)?org\\.junit\\.(?:Ignore|\\*)\\s*;");
+    private static final Pattern TESTNG_DISABLED =
+            Pattern.compile("@\\s*Test\\s*\\([^)]*\\benabled\\s*=\\s*false\\b");
+    private static final Pattern TESTNG_DISABLED_FQ =
+            Pattern.compile(
+                    "@\\s*org\\s*\\.\\s*testng\\s*\\.\\s*annotations\\s*\\.\\s*Test\\s*\\([^)]*\\benabled\\s*=\\s*false\\b");
+    private static final Pattern TESTNG_IMPORT =
+            Pattern.compile("import\\s+(?:static\\s+)?org\\.testng\\.annotations\\.(?:Test|\\*)\\s*;");
     private static final Pattern NOSONAR = Pattern.compile("\\bNOSONAR\\b");
 
     // Preserve line breaks while masking comments and literals before looking for annotations.
@@ -64,11 +78,11 @@ public final class SourceSuppressionValidator implements HygieneValidator {
 
         List<Finding> findings = new ArrayList<>();
         addFinding(findings, suppressWarnings, suppressWarningsLimit,
-                "@SuppressWarnings annotation", "@SuppressWarnings annotations", baselineApplied);
+                "@SuppressWarnings annotation", "@SuppressWarnings and @Suppress (Kotlin) annotations", baselineApplied);
         addFinding(findings, noSonar, noSonarLimit,
                 "NOSONAR comment marker", "NOSONAR comment markers", baselineApplied);
         addFinding(findings, disabledTests, disabledTestsLimit,
-                "@Disabled annotation", "@Disabled annotations", baselineApplied);
+                "@Disabled annotation", "@Disabled, @Ignore and @Test(enabled = false) annotations", baselineApplied);
         return List.copyOf(findings);
     }
 
@@ -92,7 +106,19 @@ public final class SourceSuppressionValidator implements HygieneValidator {
             if (ValidatorFileUtils.hasExtension(entry.getName(), SOURCE_EXTENSIONS)) {
                 countAnnotations(projectRoot, entry, relativePath, SUPPRESS_WARNINGS, realRoot, changes,
                         baselineApplied, suppressWarnings);
+                if (entry.getName().endsWith(".kt")) {
+                    countAnnotations(projectRoot, entry, relativePath, KOTLIN_SUPPRESS, realRoot, changes,
+                            baselineApplied, suppressWarnings);
+                }
                 countAnnotations(projectRoot, entry, relativePath, DISABLED, realRoot, changes,
+                        baselineApplied, disabledTests);
+                countAnnotations(projectRoot, entry, relativePath, JUNIT_IGNORE, JUNIT_IGNORE_IMPORT,
+                        realRoot, changes, baselineApplied, disabledTests);
+                countAnnotations(projectRoot, entry, relativePath, JUNIT_IGNORE_FQ, realRoot, changes,
+                        baselineApplied, disabledTests);
+                countAnnotations(projectRoot, entry, relativePath, TESTNG_DISABLED, TESTNG_IMPORT,
+                        realRoot, changes, baselineApplied, disabledTests);
+                countAnnotations(projectRoot, entry, relativePath, TESTNG_DISABLED_FQ, realRoot, changes,
                         baselineApplied, disabledTests);
             }
             if (TodoCommentValidator.isScannedFile(entry.getName())) {
@@ -102,6 +128,16 @@ public final class SourceSuppressionValidator implements HygieneValidator {
                     }
                 }
             }
+        }
+    }
+
+    private static void countAnnotations(File projectRoot, File file, String relativePath, Pattern annotation,
+                                         Pattern requiredImport, Path realRoot, GitDiff.Changes changes, boolean baselineApplied,
+                                         MarkerCount count) {
+        String source = String.join("\n", ValidatorFileUtils.readLinesSilently(file));
+        if (requiredImport.matcher(blankNonCode(source)).find()) {
+            countAnnotations(projectRoot, file, relativePath, annotation, realRoot, changes,
+                    baselineApplied, count);
         }
     }
 
