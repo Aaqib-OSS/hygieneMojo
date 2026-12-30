@@ -132,6 +132,33 @@ mvn verify -Dhygiene.githubStepSummary=true
 
 With the action, add `-Dhygiene.githubStepSummary=true` to `arguments`. The table has up to 100 findings of the whole build, and it never changes whether the build passes. It is in 0.9.0 and newer.
 
+## GitLab CI
+
+The `hygiene-maven-plugin` must be declared in your project's `pom.xml`, as shown in the [Quick start](https://github.com/HygieneLabs/hygieneMojo#quick-start). This job runs `mvn verify`; it does not add the plugin to your project. Without the POM declaration, the `check` goal will not run and the report files will not be generated.
+
+Add this job to `.gitlab-ci.yml` (see the [GitLab CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/)). It runs in merge request pipelines, compares the branch with `main`, and retains both reports even when HygieneMojo fails the job. The container image provides Java 21, Maven 3.9.16 and Git.
+
+```yaml
+hygiene:
+  stage: test
+  image: maven:3.9.16-eclipse-temurin-21
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  script:
+    - git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+    - mvn -B verify -Dhygiene.baseline=true -Dhygiene.baselineBranch=main
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - target/hygiene-report.json
+      - target/hygiene-report.sarif
+```
+
+`GIT_DEPTH: "0"` disables shallow cloning so the history is available. The explicit fetch makes `origin/main` available as the baseline even though a merge request pipeline checks out the source branch. `artifacts: when: always` keeps the reports when the check returns a non-zero exit code.
+
 ## Badge for your README
 
 ![checked with HygieneMojo](images/badge.svg)
