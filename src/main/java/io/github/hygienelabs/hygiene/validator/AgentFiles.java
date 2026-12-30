@@ -7,10 +7,12 @@ import java.util.regex.Pattern;
 final class AgentFiles {
 
     private static final Set<String> INSTRUCTIONS = Set.of(
-            "AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md", "copilot-instructions.md",
+            "AGENTS.md", "CLAUDE.md", "GEMINI.md",
+            "QWEN.md",
+            "WARP.md", "SKILL.md", "copilot-instructions.md",
             ".cursorrules", ".windsurfrules", ".clinerules");
     private static final Pattern INSTRUCTION_PATH = Pattern.compile(
-            "(?:.*/)?(?:\\.(?:cursor|windsurf|claude|clinerules)/.*\\.mdc?|\\.github/(?:instructions|prompts)/.*\\.md)");
+            "(?:.*/)?(?:\\.(?:cursor|windsurf|claude|clinerules)/.*\\.mdc?|\\.(?:aiassistant/rules|kiro/steering|amazonq/rules|roo/rules|continue/rules|augment/rules)/.*\\.md|\\.junie/guidelines\\.md|\\.github/(?:instructions|prompts|agents)/.*\\.md)");
 
     private AgentFiles() {}
 
