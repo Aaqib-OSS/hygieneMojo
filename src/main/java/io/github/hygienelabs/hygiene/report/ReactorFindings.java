@@ -52,6 +52,7 @@ public final class ReactorFindings {
     /** One module's part of the job summary: the findings to list, and all new findings of the module. */
     public record SummaryPart(List<Finding> listed, List<Finding> newFindings) {}
 
+    @SuppressWarnings("unchecked")
     public static SummaryPart markSummaryWritten(MavenProject root, List<Finding> all, int limit) {
         synchronized (root) {
             Set<List<Object>> written = (Set<List<Object>>) root.getContextValue(SUMMARY_KEY);
