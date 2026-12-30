@@ -106,7 +106,7 @@ public final class CommitHistoryValidator implements HygieneValidator {
 
             String content = commit == null ? null
                     : Commands.gitOutput(root, "show", commit + ":./" + path);
-            if (SensitiveFileValidator.isPublicCertificateOnly(path, content,
+            if (SensitiveFileValidator.containsOnlyPublicPemBlocks(path, content,
                     context.getConfiguration())) continue;
             reported.add(path);
             findings.add(Finding.of(Severity.ERROR, getClass().getSimpleName(),

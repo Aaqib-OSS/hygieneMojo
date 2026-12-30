@@ -8,6 +8,8 @@ import io.github.hygienelabs.hygiene.model.Severity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -176,9 +178,10 @@ class CommitHistoryValidatorTest {
                 .satisfies(f -> assertThat(f.location()).isEqualTo(FindingLocation.file("app.properties")));
     }
 
-    @Test
-    void publicCertificateAddedAndRemovedIsNotReported() throws Exception {
-        commit("ca.pem", "-----BEGIN CERTIFICATE-----\nZmFrZQ==\n-----END CERTIFICATE-----\n");
+    @ParameterizedTest
+    @ValueSource(strings = {"CERTIFICATE", "PUBLIC KEY", "RSA PUBLIC KEY"})
+    void removedPublicPemBlockIsNotReported(String label) throws Exception {
+        commit("ca.pem", "-----BEGIN " + label + "-----\nZmFrZQ==\n-----END " + label + "-----\n");
         TestGit.git(root, "rm", "-q", "ca.pem");
         commit("app.properties", "x=1");
         assertThat(run()).isEmpty();
