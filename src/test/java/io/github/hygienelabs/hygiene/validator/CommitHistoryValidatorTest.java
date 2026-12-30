@@ -8,6 +8,8 @@ import io.github.hygienelabs.hygiene.model.Severity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -180,9 +182,10 @@ class CommitHistoryValidatorTest {
                 .satisfies(f -> assertThat(f.location()).isEqualTo(FindingLocation.file("app.properties")));
     }
 
-    @Test
-    void publicCertificateAddedAndRemovedIsNotReported() throws Exception {
-        commit("ca.pem", CERTIFICATE);
+    @ParameterizedTest
+    @ValueSource(strings = {"CERTIFICATE", "PUBLIC KEY", "RSA PUBLIC KEY"})
+    void removedPublicPemBlockIsNotReported(String label) throws Exception {
+        commit("ca.pem", CERTIFICATE.replace("CERTIFICATE", label));
         TestGit.git(root, "rm", "-q", "ca.pem");
         commit("app.properties", "x=1");
         assertThat(run()).isEmpty();
@@ -203,12 +206,13 @@ class CommitHistoryValidatorTest {
         });
     }
 
-    @Test
-    void privateKeyReplacedByCertificateIsReported() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"CERTIFICATE", "PUBLIC KEY", "RSA PUBLIC KEY"})
+    void privateKeyReplacedByPublicPemBlockIsReported(String label) throws Exception {
         commit("server.pem", PRIVATE_KEY);
-        commit("server.pem", CERTIFICATE);
+        commit("server.pem", CERTIFICATE.replace("CERTIFICATE", label));
 
-        // the file that is left holds only a public certificate, so HM-SEC-003 accepts it
+        // The current file is public. The private key still appears in the history.
         assertThat(new SensitiveFileValidator().validate(context(root))).isEmpty();
         assertThat(run()).singleElement().satisfies(f -> {
             assertThat(f.severity()).isEqualTo(Severity.ERROR);

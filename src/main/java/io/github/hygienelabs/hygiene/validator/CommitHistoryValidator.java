@@ -103,15 +103,15 @@ public final class CommitHistoryValidator implements HygieneValidator {
             if (path.isEmpty() || reported.contains(path)
                     || isSkipped(path, context) || RepositoryFiles.isTestSource(path)
                     || !SensitiveFileValidator.isSensitiveFile(path, context.getConfiguration())) continue;
-            // still there in a form SensitiveFileValidator reports, so not a second time. a public
-            // certificate alone is accepted there, so an older key in the same file is reported here
-            if (committed.contains(path) && !SensitiveFileValidator.isPublicCertificateOnly(path,
+            // A current sensitive file is reported by HM-SEC-003. If only public PEM blocks
+            // remain, check for older private material in the same file.
+            if (committed.contains(path) && !SensitiveFileValidator.containsOnlyPublicPemBlocks(path,
                     String.join("\n", RepositoryFiles.readLines(context, path)),
                     context.getConfiguration())) continue;
 
             String content = commit == null ? null
                     : Commands.gitOutput(root, "show", commit + ":./" + path);
-            if (SensitiveFileValidator.isPublicCertificateOnly(path, content,
+            if (SensitiveFileValidator.containsOnlyPublicPemBlocks(path, content,
                     context.getConfiguration())) continue;
             reported.add(path);
             findings.add(Finding.of(Severity.ERROR, getClass().getSimpleName(),
