@@ -81,7 +81,7 @@ With the action, add `-Dhygiene.githubStepSummary=true` to `arguments`. The tabl
 
 ## GitLab CI
 
-The `hygiene-maven-plugin` must be declared in your project's `pom.xml`, as shown in the [Quick start](../README.md#quick-start). This job runs `mvn verify`; it does not add the plugin to your project. Without the POM declaration, the `check` goal will not run and the report files will not be generated.
+The `hygiene-maven-plugin` must be declared in your project's `pom.xml`, as shown in the [Quick start](https://github.com/HygieneLabs/hygieneMojo#quick-start). This job runs `mvn verify`; it does not add the plugin to your project. Without the POM declaration, the `check` goal will not run and the report files will not be generated.
 
 Add this job to `.gitlab-ci.yml` (see the [GitLab CI/CD YAML reference](https://docs.gitlab.com/ci/yaml/)). It runs in merge request pipelines, compares the branch with `main`, and retains both reports even when HygieneMojo fails the job. The container image provides Java 21, Maven 3.9.16 and Git.
 
