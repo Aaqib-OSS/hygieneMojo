@@ -8,6 +8,7 @@ import org.apache.maven.plugin.logging.Log;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +18,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class SarifReportWriter {
 
@@ -160,6 +163,7 @@ public final class SarifReportWriter {
                 + ", \"name\": " + Json.quote(name)
                 + ", \"shortDescription\": {\"text\": " + Json.quote(description) + "}"
                 + ", \"helpUri\": " + Json.quote(meta != null ? RULE_PAGES + id + ".md" : INFORMATION_URI)
+                + help(id, description, meta)
                 + ", \"properties\": {\"validator\": " + Json.quote(sample.validatorName()) + "}"
                 + ", \"defaultConfiguration\": {\"level\": " + Json.quote(level(level)) + "}}";
     }
@@ -231,5 +235,44 @@ public final class SarifReportWriter {
     private static String directoryUri(File dir) {
         String uri = dir.toPath().toAbsolutePath().normalize().toUri().toString();
         return uri.endsWith("/") ? uri : uri + "/";
+    }
+
+    // GitHub code scanning shows help.markdown under the finding; the page already ships in the jar
+    private static String help(String id, String description, Rule meta) {
+        if (meta == null) {
+            return "";
+        }
+        String page;
+        try (InputStream in = SarifReportWriter.class.getResourceAsStream(
+                "/io/github/hygienelabs/hygiene/rules/" + id + ".md")) {
+            if (in == null) {
+                return "";
+            }
+            page = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            // a missing or unreadable page must not break the report
+            return "";
+        }
+        return ",\"help\":{\"text\":" + Json.quote(description)
+                + ",\"markdown\":" + Json.quote(absoluteLinks(page)) + "}";
+    }
+
+    private static final Pattern LINK = Pattern.compile("\\]\\(([^)\\s]+)\\)");
+
+    // links in a rule page are relative to docs/rules, which means nothing inside a SARIF report
+    static String absoluteLinks(String page) {
+        Matcher matcher = LINK.matcher(page);
+        StringBuilder out = new StringBuilder();
+        while (matcher.find()) {
+            String target = matcher.group(1);
+            String absolute = target;
+            if (!target.startsWith("http://") && !target.startsWith("https://")
+                    && !target.startsWith("#") && !target.startsWith("mailto:")) {
+                absolute = java.net.URI.create(RULE_PAGES).resolve(target).toString();
+            }
+            matcher.appendReplacement(out, Matcher.quoteReplacement("](" + absolute + ")"));
+        }
+        matcher.appendTail(out);
+        return out.toString();
     }
 }
