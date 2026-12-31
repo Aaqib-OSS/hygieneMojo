@@ -79,6 +79,20 @@ class ReadmeVersionValidatorTest {
     }
 
     @Test
+    void longerArtifactIdPrefixStillCounts() throws Exception {
+        // demo is own too, but demo-parent-9.0.0 is the longer artifactId's tag
+        TestGit.init(root);
+        write(root, "pom.xml", "<project/>");
+        TestGit.commitAll(root);
+        TestGit.tag(root, "demo-parent-9.0.0");
+        write(root, "README.md", "Use com.example:demo:0.7.3.\n");
+        MavenProject parent = TestProjects.module(root, "demo-parent", "1.0.0");
+        assertThat(validator.validate(context(root, parent), new HygieneConfiguration()))
+                .singleElement()
+                .satisfies(f -> assertThat(f.message()).contains("newest release is 9.0.0"));
+    }
+
+    @Test
     void oldVersionInPluginBlockIsReported() throws Exception {
         assertThat(check("""
                 <plugin>
