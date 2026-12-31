@@ -111,7 +111,7 @@ public final class SbomExistenceValidator implements HygieneValidator {
 
     private static String display(File projectRoot, File candidate) {
         try {
-            return projectRoot.toPath().relativize(candidate.toPath()).toString();
+            return projectRoot.toPath().relativize(candidate.toPath()).toString().replace(File.separatorChar, '/');
         } catch (IllegalArgumentException e) {
             return candidate.getPath();
         }
