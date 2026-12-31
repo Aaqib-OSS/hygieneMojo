@@ -275,4 +275,12 @@ class SbomContentValidatorTest {
             assertThat(finding.message()).contains("demo-1.0.0.jar", "could not be read");
         });
     }
+
+    @Test
+    void anSpdxSbomIsSkippedInsteadOfReported() throws Exception {
+        build("demo-1.0.0.jar", library("com.example", "parser", "1.4.0"));
+        write(root, "target/site/com.example_demo-1.0.0.spdx.json", "{\"packages\":[{\"name\":\"demo\"}]}");
+
+        assertThat(findings()).isEmpty();
+    }
 }
