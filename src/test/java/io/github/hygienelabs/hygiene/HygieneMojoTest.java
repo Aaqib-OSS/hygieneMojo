@@ -381,6 +381,28 @@ class HygieneMojoTest {
     }
 
     @Test
+    void baselineChecksThePomAsWellAsTheDockerfileAndGitignore() throws Exception {
+        baselineRepo();
+        Finding image = Finding.of(Severity.WARNING, "V", "m", "HM-BLD-001", FindingLocation.file("Dockerfile"));
+        Finding modules = Finding.of(Severity.WARNING, "V", "m", "HM-GOV-003", FindingLocation.file(".gitignore"));
+        Finding other = Finding.of(Severity.WARNING, "V", "m", "X-1", FindingLocation.file("Dockerfile"));
+        List<Finding> findings = List.of(image, modules, other);
+        ValidationContext context = baselineContext(project);
+
+        write(root, "module/pom.xml", "<project/>");
+        assertThat(mojo.applyBaseline(findings, context)).isEmpty();
+
+        write(root, "pom.xml", "<project><modules><module>module</module></modules></project>");
+        assertThat(mojo.applyBaseline(findings, context)).containsExactly(image, modules);
+
+        write(root, "pom.xml", "<project/>");
+        write(root, "Dockerfile", "FROM eclipse-temurin:17-jre");
+        assertThat(mojo.applyBaseline(findings, context)).containsExactly(image, other);
+        write(root, ".gitignore", "/target/");
+        assertThat(mojo.applyBaseline(findings, context)).containsExactlyElementsOf(findings);
+    }
+
+    @Test
     void baselineLeavesOldFindingsInAnEditedFileAlone() throws Exception {
         cleanProject();
         write(root, "app.properties", "db.password=hunter2hunter2\nx=1\n");
