@@ -56,14 +56,12 @@ public final class SbomExistenceValidator implements HygieneValidator {
                     .toList();
         }
         return List.of(finding(MISSING,
-                "No SBOM found in the build output (looked in " + buildDirectory(context) + " for " + String.join(", ", SBOM_NAMES)
+                "No SBOM found in the build output (looked in "
+                        + display(context.getProjectRoot(), buildDirectory(context))
+                        + " for " + String.join(", ", SBOM_NAMES)
                         + " and *.spdx.json under site"
                         + "). Generate one, for example with cyclonedx-maven-plugin,"
                         + " and run this check in a later phase than the generator."));
-    }
-
-    static List<String> present(File projectRoot) {
-        return present(projectRoot, new File(projectRoot, "target"));
     }
 
     static List<String> present(ValidationContext context) {

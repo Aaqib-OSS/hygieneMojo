@@ -123,7 +123,7 @@ public final class SbomContentValidator implements HygieneValidator {
             String name = project.getBuild().getFinalName();
             if (name == null) name = project.getArtifactId() + "-" + project.getVersion();
             for (String extension : List.of(".jar", ".war", ".ear")) {
-                addJar(jars, new File(context.getProjectRoot(), "target/" + name + extension));
+                addJar(jars, new File(SbomExistenceValidator.buildDirectory(context), name + extension));
             }
         }
         return jars;
