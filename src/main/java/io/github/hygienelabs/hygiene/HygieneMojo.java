@@ -86,6 +86,9 @@ public class HygieneMojo extends AbstractMojo {
     private static final Set<String> LINE_RULES = Set.of(
             "HM-SEC-001", "HM-SEC-002", "HM-SRC-001", "HM-SRC-002", "HM-SRC-004", "HM-SRC-007");
 
+    // The pom supplies the Java version checked against the Dockerfile and the modules checked against .gitignore.
+    private static final Set<String> POM_INPUT_RULES = Set.of("HM-BLD-001", "HM-GOV-003");
+
     // a vulnerability can be published against a pom nobody touched, HM-SRC-003 summarizes the whole project,
     // and the others compare with the branch themselves
     private static final Set<String> NOT_BASELINED = Set.of(
@@ -770,21 +773,33 @@ public class HygieneMojo extends AbstractMojo {
         }
 
         Path root = realPath(context.getProjectRoot());
-        List<Finding> kept = findings.stream().filter(f -> isNew(f, root, changed.get())).toList();
+        List<Finding> kept = findings.stream()
+                .filter(f -> isNew(f, root, context.getProject(), changed.get())).toList();
         getLog().info("HygieneMojo: baseline mode, " + changed.get().files().size() + " file(s) changed vs "
                 + cfg.getBaselineBranch() + ", " + (findings.size() - kept.size())
                 + " finding(s) in unchanged code suppressed");
         return kept;
     }
 
-    private static boolean isNew(Finding f, Path root, GitDiff.Changes changed) {
+    private static boolean isNew(Finding f, Path root, MavenProject project, GitDiff.Changes changed) {
         FindingLocation loc = f.location();
         if (loc == null || NOT_BASELINED.contains(f.ruleId())) return true;
+        if (POM_INPUT_RULES.contains(f.ruleId()) && pomChanged(project, changed)) return true;
 
         Path file = root.resolve(loc.filePath()).normalize();
         return loc.hasRegion() && LINE_RULES.contains(f.ruleId())
                 ? changed.contains(file, loc.startLine(), loc.endLine())
                 : changed.contains(file);
+    }
+
+    // A module can inherit its Java version from a parent. Parents from a repository may have no file.
+    private static boolean pomChanged(MavenProject project, GitDiff.Changes changed) {
+        for (MavenProject p = project; p != null; p = p.getParent()) {
+            if (p.getFile() != null && changed.contains(realPath(p.getBasedir()).resolve(p.getFile().getName()))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // a waiver for a rule that does not exist hides nothing, so it is a warning and not a failure. A custom rule has
