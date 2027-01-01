@@ -1060,6 +1060,42 @@ class HardcodedSecretValidatorTest {
         assertThat(validator.validate(context(root))).isEmpty();
     }
 
+    // the Maven wrapper 3.4.0 is such a file, with a Java program inside the PowerShell part
+    @Test
+    void powerShellPartOfABatchFileIsReadAsPowerShell() throws Exception {
+        write(root, "mvnw.cmd", """
+                <# : batch portion
+                @SET MVNW_PASSWORD=
+                : end batch / begin powershell #>
+                $javaSource = @'
+                String password = System.getenv("MVNW_PASSWORD");
+                String token = tokens.get(i++);
+                '@
+                """);
+
+        assertThat(validator.validate(context(root))).isEmpty();
+    }
+
+    @Test
+    void secretsInBothPartsOfABatchFileAreFound() throws Exception {
+        write(root, "deploy.cmd", """
+                <# : batch portion
+                @SET DB_PASSWORD=hunter2hunter2
+                : end batch / begin powershell #>
+                $password = "hunter2hunter2"
+                """);
+
+        assertThat(validator.validate(context(root))).extracting(f -> f.location().startLine()).containsExactly(2, 4);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"@echo off\n@REM <# #>\n", "<# : never closed\n@echo off\n"})
+    void batchFileWithoutAPowerShellPartIsReadAsBatch(String start) throws Exception {
+        write(root, "deploy.cmd", start + "set DB_PASSWORD=hunter2hunter2\n");
+
+        assertThat(validator.validate(context(root))).extracting(f -> f.location().startLine()).containsExactly(3);
+    }
+
     @Test
     void scriptsForTheBrowserAreNotSearchedForRandomStrings() throws Exception {
         write(root, "chunk.tsx", "const data = 'Zm9vYmFyYmF6cXV4cXV1eHh5enp6YWJjZGVmZ2hpams0NTY3ODk='\n");
