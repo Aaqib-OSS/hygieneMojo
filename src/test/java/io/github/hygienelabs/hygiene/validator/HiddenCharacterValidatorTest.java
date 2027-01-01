@@ -9,6 +9,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
@@ -169,5 +171,21 @@ class HiddenCharacterValidatorTest {
         write(root, "target/A.java", OVERRIDE);
 
         assertThat(run()).isEmpty();
+    }
+
+    @Test
+    void hiddenTextIsFoundEvenWithABrokenByteInTheFile() throws Exception {
+        // the second line has a latin-1 ü, which is not valid utf-8 on its own
+        byte[] first = ("Run the tests." + TAG_A + "\n").getBytes(StandardCharsets.UTF_8);
+        byte[] second = "M\u00fcnchen\n".getBytes(StandardCharsets.ISO_8859_1);
+        byte[] all = new byte[first.length + second.length];
+        System.arraycopy(first, 0, all, 0, first.length);
+        System.arraycopy(second, 0, all, first.length, second.length);
+        Files.write(root.resolve("AGENTS.md"), all);
+
+        assertThat(run()).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.ERROR);
+            assertThat(f.location()).isEqualTo(FindingLocation.at("AGENTS.md", 1));
+        });
     }
 }
