@@ -29,6 +29,8 @@ public final class SarifReportWriter {
             "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json";
     static final String INFORMATION_URI = "https://github.com/HygieneLabs/hygieneMojo";
     static final String RULE_PAGES = INFORMATION_URI + "/blob/main/docs/rules/";
+    // the target of a link in a rule page
+    private static final Pattern LINK = Pattern.compile("\\]\\(([^)\\s]+)\\)");
 
     record Rule(String name, String description, Severity defaultSeverity) {}
 
@@ -253,11 +255,9 @@ public final class SarifReportWriter {
             // a missing or unreadable page must not break the report
             return "";
         }
-        return ",\"help\":{\"text\":" + Json.quote(description)
-                + ",\"markdown\":" + Json.quote(absoluteLinks(page)) + "}";
+        return ", \"help\": {\"text\": " + Json.quote(description)
+                + ", \"markdown\": " + Json.quote(absoluteLinks(page)) + "}";
     }
-
-    private static final Pattern LINK = Pattern.compile("\\]\\(([^)\\s]+)\\)");
 
     // links in a rule page are relative to docs/rules, which means nothing inside a SARIF report
     static String absoluteLinks(String page) {
@@ -268,7 +268,7 @@ public final class SarifReportWriter {
             String absolute = target;
             if (!target.startsWith("http://") && !target.startsWith("https://")
                     && !target.startsWith("#") && !target.startsWith("mailto:")) {
-                absolute = java.net.URI.create(RULE_PAGES).resolve(target).toString();
+                absolute = URI.create(RULE_PAGES).resolve(target).toString();
             }
             matcher.appendReplacement(out, Matcher.quoteReplacement("](" + absolute + ")"));
         }
