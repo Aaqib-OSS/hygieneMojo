@@ -80,15 +80,23 @@ class ReadmeVersionValidatorTest {
 
     @Test
     void longerArtifactIdPrefixStillCounts() throws Exception {
-        // demo is own too, but demo-parent-9.0.0 is the longer artifactId's tag
         TestGit.init(root);
         write(root, "pom.xml", "<project/>");
         TestGit.commitAll(root);
-        TestGit.tag(root, "demo-parent-9.0.0");
+        TestGit.git(root, "tag", "demo-parent-9.0.0");
         write(root, "README.md", "Use com.example:demo:0.7.3.\n");
-        MavenProject parent = TestProjects.module(root, "demo-parent", "1.0.0");
-        assertThat(validator.validate(context(root, parent), new HygieneConfiguration()))
-                .singleElement()
+        MavenProject parent = new MavenProject();
+        parent.setGroupId("com.example");
+        parent.setArtifactId("demo-parent");
+        parent.setVersion("1.0.0");
+
+        List<Finding> findings = validator.validate(ValidationContext.builder()
+                .project(TestProjects.project(root))
+                .reactorProjects(List.of(parent))
+                .build());
+
+        // demo- is the start of the tag too, but parent-9.0.0 is no version
+        assertThat(findings).singleElement()
                 .satisfies(f -> assertThat(f.message()).contains("newest release is 9.0.0"));
     }
 
