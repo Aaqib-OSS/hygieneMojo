@@ -150,7 +150,7 @@ public final class PaymentDataValidator implements HygieneValidator {
     // digits only
     static boolean isCardNumber(String digits) {
         return digits.length() >= 13 && digits.length() <= 19 && hasKnownIssuer(digits) && luhn(digits)
-                && !TEST_CARDS.contains(digits) && digits.chars().distinct().count() > 2;
+                && !TEST_CARDS.contains(digits) && !digits.contains("0000") && digits.chars().distinct().count() > 2;
     }
 
     // Visa, Mastercard, American Express, Discover, Diners Club, JCB and UnionPay: the prefix and the length

@@ -81,7 +81,7 @@ Replace the number with one from the test data of your payment provider, or with
 
 ## Good to know
 
-A number that was generated can have a valid checksum as well, and so can a long id that starts like a card number. The rule can't tell them from real data, so it only warns. It ignores numbers that have only one or two different digits, such as `4000 0000 0000 0000`. It does not look for names or email addresses.
+A number that was generated can have a valid checksum as well, and so can a long id that starts like a card number. The rule can't tell them from real data, so it only warns. It ignores numbers that have only one or two different digits, such as `4000 0000 0000 0000`. It also ignores card numbers with four zeros in a row, as most test cards of payment providers have them. Test IBANs of a provider can be reported, and a waiver for the file helps. It does not look for names or email addresses.
 
 ## Accept a finding or turn the rule off
 
