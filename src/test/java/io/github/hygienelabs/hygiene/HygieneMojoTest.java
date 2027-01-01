@@ -403,6 +403,26 @@ class HygieneMojoTest {
     }
 
     @Test
+    void baselineReportsModuleDockerfileWhenOnlyTheParentJavaVersionChanges() throws Exception {
+        String pom = "<project><properties><java.version>17</java.version></properties></project>";
+        write(root, "pom.xml", pom);
+        write(root, "app/pom.xml", "<project/>");
+        write(root, "app/Dockerfile", "FROM eclipse-temurin:17-jre");
+        TestGit.init(root);
+        TestGit.commitAll(root);
+
+        MavenProject module = project(root.resolve("app"));
+        module.setParent(project);
+        project.setParent(new MavenProject());
+        ValidationContext context = baselineContext(module);
+        Finding image = Finding.of(Severity.WARNING, "V", "m", "HM-BLD-001", FindingLocation.file("Dockerfile"));
+        assertThat(mojo.applyBaseline(List.of(image), context)).isEmpty();
+
+        write(root, "pom.xml", pom.replace("17", "21"));
+        assertThat(mojo.applyBaseline(List.of(image), context)).containsExactly(image);
+    }
+
+    @Test
     void baselineLeavesOldFindingsInAnEditedFileAlone() throws Exception {
         cleanProject();
         write(root, "app.properties", "db.password=hunter2hunter2\nx=1\n");
