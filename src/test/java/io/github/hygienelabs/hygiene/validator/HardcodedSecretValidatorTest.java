@@ -70,6 +70,7 @@ class HardcodedSecretValidatorTest {
             assertThat(f.location()).isEqualTo(FindingLocation.at("login.py", 3));
         });
     }
+
     @Test
     void quotedPasswordFromEnvIsNotReported() throws Exception {
         write(root, "login.py", "login = {\n    \"password\": os.environ[\"DB_PASSWORD\"],\n}\n");
@@ -90,6 +91,19 @@ class HardcodedSecretValidatorTest {
 
         assertThat(validator.validate(context(root))).isEmpty();
     }
+
+    @Test
+    void passwordContainingSingleBracketIsError() throws Exception {
+        write(root, "login.py", "login = {\n    'user': 'app',\n    'password': 'Hunter2<Winter9',\n}\n");
+
+        assertThat(validator.validate(context(root))).singleElement().satisfies(f -> {
+            assertThat(f.severity()).isEqualTo(Severity.ERROR);
+            assertThat(f.ruleId()).isEqualTo("HM-SEC-001");
+            assertThat(f.message()).contains("password").doesNotContain("Hunter2<Winter9");
+            assertThat(f.location()).isEqualTo(FindingLocation.at("login.py", 3));
+        });
+    }
+
     @Test
     void jsonPasswordIsError() throws Exception {
         write(root, "src/main/resources/config.json",
