@@ -229,6 +229,18 @@ final class SecretPatterns {
         return trimmed.startsWith("#") || trimmed.startsWith("*") || trimmed.startsWith("<!--");
     }
 
+    // a batch file that starts with <# can go on as PowerShell: for PowerShell all before #> is a comment.
+    // the Maven wrapper mvnw.cmd is one. gives the first line of that part, or the number of lines when there is none
+    static int powerShellStart(String fileName, List<String> lines) {
+        if (ValidatorFileUtils.hasExtension(fileName, BATCH_EXTENSIONS)
+                && !lines.isEmpty() && lines.get(0).startsWith("<#")) {
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).contains("#>")) return i + 1;
+            }
+        }
+        return lines.size();
+    }
+
     // what kind of credential the line holds, null when there is none
     // path is relative to the project, with / between folders
     static String match(String path, String line, String nextLine, boolean inTextBlock) {
